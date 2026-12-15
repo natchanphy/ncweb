@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Lab Step Scaffolding Feedback · LabConsult</title>
+  <style>
+:root {
+  --bg: #0f1220;
+  --bg-soft: #171b2e;
+  --card: #1c2238;
+  --card-2: #242b44;
+  --ink: #eef1ff;
+  --muted: #9aa3c7;
+  --line: rgba(255, 255, 255, 0.08);
+  --accent: #7c5cff;
+  --accent-2: #4fd1c5;
+  --warn: #ff7b72;
+  --ok: #3dd68c;
+  --shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+  --radius: 18px;
+  --font: "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  min-height: 100vh;
+  font-family: var(--font);
+  color: var(--ink);
+  background: radial-gradient(1200px 600px at 10% -10%, #2a1f55 0%, transparent 55%),
+              radial-gradient(900px 500px at 100% 0%, #12353a 0%, transparent 50%),
+              var(--bg);
+  line-height: 1.55;
+}
+.bg-orb {
+  position: fixed; width: 280px; height: 280px; border-radius: 50%;
+  filter: blur(60px); opacity: 0.25; pointer-events: none; z-index: 0;
+}
+.orb-a { top: 10%; left: -60px; background: #7c5cff; }
+.orb-b { bottom: 5%; right: -40px; background: #4fd1c5; }
+.topbar, .layout, .footer { position: relative; z-index: 1; }
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: 1.1rem 1.25rem 0.5rem; max-width: 1100px; margin: 0 auto;
+}
+.brand { display: flex; gap: 0.75rem; align-items: center; }
+.brand-mark {
+  width: 44px; height: 44px; display: grid; place-items: center;
+  background: linear-gradient(135deg, var(--accent), #4b7bec);
+  border-radius: 14px; font-size: 1.35rem; box-shadow: var(--shadow);
+}
+.brand h1 { margin: 0; font-size: 1.2rem; letter-spacing: 0.02em; }
+.subtitle { margin: 0.15rem 0 0; color: var(--muted); font-size: 0.82rem; }
+.topbar-right { display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; justify-content: flex-end; }
+.lang-toggle {
+  display: inline-flex; align-items: center; gap: 0;
+  border: 1px solid var(--line); border-radius: 999px;
+  background: rgba(255,255,255,0.06); overflow: hidden; padding: 2px;
+}
+.lang-btn {
+  appearance: none; border: none; cursor: pointer; font: inherit;
+  font-size: 0.78rem; font-weight: 650; padding: 0.35rem 0.65rem;
+  border-radius: 999px; background: transparent; color: var(--muted);
+  transition: background 0.12s, color 0.12s;
+}
+.lang-btn:hover { color: var(--ink); }
+.lang-btn.active {
+  background: linear-gradient(135deg, #7c5cff, #5b8def); color: white;
+}
+.status-pill {
+  font-size: 0.78rem; padding: 0.35rem 0.7rem; border-radius: 999px;
+  background: rgba(255,255,255,0.06); border: 1px solid var(--line);
+  color: var(--muted); white-space: nowrap;
+}
+.status-pill.demo { color: #ffd166; border-color: rgba(255,209,102,0.35); }
+.status-pill.live { color: var(--ok); border-color: rgba(61,214,140,0.35); }
+.status-pill.warn { color: #ff9f7a; border-color: rgba(255,159,122,0.4); }
+.layout {
+  max-width: 1100px; margin: 0 auto; padding: 0.75rem 1.25rem 2rem;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;
+}
+.panel {
+  background: rgba(28, 34, 56, 0.85); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 1.1rem 1.15rem 1.25rem;
+  box-shadow: var(--shadow); backdrop-filter: blur(10px);
+}
+.panel-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 0.75rem; margin-bottom: 0.9rem;
+}
+.panel-head h2 { margin: 0; font-size: 1rem; font-weight: 700; }
+.badge {
+  font-size: 0.72rem; padding: 0.2rem 0.55rem; border-radius: 999px;
+  background: rgba(127, 92, 255, 0.2); color: #cbb9ff;
+  border: 1px solid rgba(127, 92, 255, 0.35);
+}
+.field { display: block; margin-bottom: 0.9rem; }
+.label { display: block; font-size: 0.85rem; margin-bottom: 0.4rem; color: #d7dcf7; }
+.label em { color: var(--muted); font-style: normal; font-weight: 400; }
+input[type="text"], textarea {
+  width: 100%; border: 1px solid var(--line); background: var(--bg-soft);
+  color: var(--ink); border-radius: 12px; padding: 0.75rem 0.85rem;
+  font: inherit; font-size: 0.95rem; resize: vertical; outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+input[type="text"]:focus, textarea:focus {
+  border-color: rgba(124, 92, 255, 0.65);
+  box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.18);
+}
+textarea { min-height: 220px; line-height: 1.5; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-top: 0.25rem; }
+.btn {
+  appearance: none; border: none; cursor: pointer; font: inherit; font-weight: 650;
+  border-radius: 12px; padding: 0.7rem 1rem; display: inline-flex;
+  align-items: center; gap: 0.4rem;
+  transition: transform 0.12s, opacity 0.12s, background 0.12s;
+}
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn.primary {
+  background: linear-gradient(135deg, #7c5cff, #5b8def); color: white;
+  box-shadow: 0 10px 24px rgba(92, 99, 239, 0.35);
+}
+.btn.primary:hover:not(:disabled) { filter: brightness(1.06); }
+.btn.secondary {
+  background: rgba(255,255,255,0.06); color: var(--ink); border: 1px solid var(--line);
+}
+.btn.ghost {
+  background: transparent; color: var(--muted);
+  border: 1px dashed rgba(255,255,255,0.18);
+  padding: 0.4rem 0.7rem; font-size: 0.82rem;
+}
+.btn.ghost:hover { color: var(--ink); border-color: rgba(255,255,255,0.35); }
+.btn-icon { font-size: 1rem; }
+.hint { margin: 0.75rem 0 0; color: var(--muted); font-size: 0.8rem; }
+.feedback-card {
+  background: linear-gradient(180deg, #151928 0%, #10131d 100%);
+  border: 1px solid rgba(255,255,255,0.1); border-radius: 14px;
+  padding: 1rem 1.05rem; min-height: 260px; color: #e8ecff;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+}
+.feedback-placeholder { color: var(--muted); font-size: 0.92rem; }
+.feedback-placeholder ul { margin: 0.6rem 0 0; padding-left: 1.1rem; }
+.feedback-placeholder li { margin: 0.25rem 0; }
+.feedback-loading {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 0.75rem; min-height: 200px; color: var(--muted);
+}
+.spinner {
+  width: 36px; height: 36px; border: 3px solid rgba(255,255,255,0.12);
+  border-top-color: var(--accent-2); border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.feedback-error {
+  color: #ffc9c4; background: rgba(255, 123, 114, 0.12);
+  border: 1px solid rgba(255, 123, 114, 0.35); border-radius: 10px;
+  padding: 0.85rem; white-space: pre-wrap; font-size: 0.9rem;
+}
+.feedback-body { font-size: 0.92rem; white-space: pre-wrap; word-break: break-word; }
+.feedback-body .md-h {
+  display: block; margin: 0.85rem 0 0.35rem; color: #a78bfa;
+  font-weight: 700; font-size: 0.98rem;
+}
+.feedback-body .md-h:first-child { margin-top: 0; }
+.feedback-body .md-li { display: block; margin: 0.35rem 0; padding-left: 0.1rem; }
+.feedback-body strong { color: #f0e9ff; }
+.revise-block { margin-top: 1rem; padding-top: 0.85rem; border-top: 1px solid var(--line); }
+.footer {
+  max-width: 1100px; margin: 0 auto; padding: 0 1.25rem 1.5rem;
+  display: flex; justify-content: space-between; gap: 1rem;
+  color: var(--muted); font-size: 0.78rem;
+}
+.footer a { color: #a5b4fc; text-decoration: none; }
+.footer a:hover { text-decoration: underline; }
+
+/* Google Sites often strips the HTML `hidden` attribute — use class as primary */
+[hidden], .is-hidden { display: none !important; }
+@media (max-width: 860px) {
+  .layout { grid-template-columns: 1fr; }
+  .topbar { flex-wrap: wrap; }
+  textarea { min-height: 180px; }
+}
+  </style>
+</head>
+<body>
+  <div class="bg-orb orb-a" aria-hidden="true"></div>
+  <div class="bg-orb orb-b" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">🔬</span>
+      <div>
+        <h1 id="uiTitle">Lab Step Scaffolding Feedback</h1>
+        <p class="subtitle" id="uiSubtitle">Generative AI scaffolding · LabConsult</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="lang-toggle" role="group" aria-label="Language">
+        <button type="button" class="lang-btn active" id="langEn" data-lang="en">EN</button>
+        <button type="button" class="lang-btn" id="langZh" data-lang="zh-Hant">繁中</button>
+      </div>
+      <div class="status-pill" id="modePill" title="Connection status">Checking…</div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel input-panel">
+      <div class="panel-head">
+        <h2 id="uiPanel1Title">① Enter your experiment design</h2>
+        <button type="button" class="btn ghost" id="sampleBtn" title="Fill in the classroom sample">Fill sample</button>
+      </div>
+
+      <label class="field">
+        <span class="label" id="uiObjectiveLabel">Experiment topic / aim <em>(optional)</em></span>
+        <input type="text" id="objective" placeholder="e.g. Compare how different lubricants affect friction" autocomplete="off" />
+      </label>
+
+      <label class="field">
+        <span class="label" id="uiStepsLabel">Method / steps <em>(use numbered list)</em></span>
+        <textarea id="steps" rows="12" placeholder="1. …&#10;2. …&#10;3. …" required></textarea>
+      </label>
+
+      <div class="actions">
+        <button type="button" class="btn primary" id="submitBtn">
+          <span class="btn-icon">✨</span>
+          <span id="uiSubmitText">Get scaffolding feedback</span>
+        </button>
+        <button type="button" class="btn secondary" id="clearBtn">Clear</button>
+      </div>
+      <p class="hint" id="uiHint">The AI guides you with questions (fair test, precision, etc.) — it will not rewrite your steps for you.</p>
+    </section>
+
+    <section class="panel feedback-panel">
+      <div class="panel-head">
+        <h2 id="uiPanel2Title">② AI scaffolding feedback</h2>
+        <span class="badge is-hidden" id="feedbackBadge" hidden></span>
+      </div>
+
+      <div class="feedback-card" id="feedbackCard">
+        <div class="feedback-placeholder" id="feedbackPlaceholder">
+          <p id="uiPlaceholderIntro">After you submit your steps, feedback will appear here.</p>
+          <ul>
+            <li id="uiPh1">Is the inquiry aim clear?</li>
+            <li id="uiPh2">Variable control (fair test)</li>
+            <li id="uiPh3">Step precision and measurement</li>
+            <li id="uiPh4">Safety</li>
+          </ul>
+        </div>
+        <div class="feedback-loading is-hidden" id="feedbackLoading" hidden>
+          <div class="spinner" aria-hidden="true"></div>
+          <p id="uiLoadingText">Thinking of guiding questions…</p>
+        </div>
+        <div class="feedback-error is-hidden" id="feedbackError" hidden></div>
+        <div class="feedback-body is-hidden" id="feedbackBody" hidden></div>
+      </div>
+
+      <div class="revise-block is-hidden" id="reviseBlock" hidden>
+        <div class="panel-head">
+          <h2 id="uiPanel3Title">③ Revise your steps and resubmit</h2>
+        </div>
+        <label class="field">
+          <span class="label" id="uiReviseLabel">Edit your steps using the feedback</span>
+          <textarea id="reviseSteps" rows="10"></textarea>
+        </label>
+        <div class="actions">
+          <button type="button" class="btn primary" id="resubmitBtn">
+            <span class="btn-icon">🔄</span>
+            <span id="uiResubmitText">Get feedback again</span>
+          </button>
+          <button type="button" class="btn ghost" id="copyBackBtn">Copy to top</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span id="uiFooter">For classroom use · F1–3 Science</span>
+</footer>
+
+  <script>
+/**
+ * Lab Response — Google Sites single-file build (EN default + 繁中)
+ * ------------------------------------------------
+ * 1) Deploy google-apps-script-proxy.gs as a Web App
+ *    (Execute as: Me, Who has access: Anyone)
+ * 2) Paste the /exec URL into CONFIG.proxyUrl below
+ * 3) NEVER put your Poe API key in this HTML on a student-facing Site
+ * 4) Proxy should accept { objective, steps, lang } for bilingual replies
+ * 5) allowDemo defaults to false — never silently show mock when proxyUrl is set
+ */
+const CONFIG = {
+  // Google Apps Script Web App /exec URL (required for live LabConsult)
+  proxyUrl: "https://script.google.com/macros/s/AKfycbwWLgvet9ep5Hw0BB6J8dKNRmiBt1WXTcDX8oiw204FnFGoGLxiZmiVT3Do7b9zEcsSLg/exec",
+  // Never put a Poe API key in student-facing Sites HTML
+  poeApiKey: "",
+  model: "LabConsult",
+  // Demo/mock is OFF by default. Only used if allowDemo===true AND proxyUrl is empty.
+  allowDemo: false,
+  // Used only for rare direct Poe calls (usually blocked by CORS in Sites)
+  systemPrompt: "You are LabConsult, a lab-design scaffolding coach for junior secondary science (F1–3). Give Socratic scaffolding feedback on the student's experiment aim and method steps: ask guiding questions only — never rewrite a full numbered method for them to copy. Focus on inquiry aim, fair test / variables, measurement precision, and safety when relevant. Reply in the language required by the user message (English or Traditional Chinese). Be encouraging, concrete, and brief.",
+};
+
+(() => {
+  const LANG_KEY = "labResponseLang";
+  const POE_API_URL = "https://api.poe.com/v1/chat/completions";
+
+  const I18N = {
+    en: {
+      docTitle: "Lab Step Scaffolding Feedback · LabConsult",
+      title: "Lab Step Scaffolding Feedback",
+      subtitle: "Generative AI scaffolding · LabConsult",
+      panel1: "① Enter your experiment design",
+      sampleBtn: "Fill sample",
+      sampleTitle: "Fill in the classroom sample",
+      objectiveLabel: 'Experiment topic / aim <em>(optional)</em>',
+      objectivePh: "e.g. Compare how different lubricants affect friction",
+      stepsLabel: 'Method / steps <em>(use numbered list)</em>',
+      stepsPh: "1. …\n2. …\n3. …",
+      submit: "Get scaffolding feedback",
+      clear: "Clear",
+      hint: "The AI guides you with questions (fair test, precision, etc.) — it will not rewrite your steps for you.",
+      panel2: "② AI scaffolding feedback",
+      badge: "Scaffolding feedback",
+      phIntro: "After you submit your steps, feedback will appear here.",
+      ph1: "Is the inquiry aim clear?",
+      ph2: "Variable control (fair test)",
+      ph3: "Step precision and measurement",
+      ph4: "Safety",
+      loading: "Thinking of guiding questions…",
+      panel3: "③ Revise your steps and resubmit",
+      reviseLabel: "Edit your steps using the feedback",
+      resubmit: "Get feedback again",
+      copyBack: "Copy to top",
+      footer: "For classroom use · F1–3 Science",
+      pillChecking: "Checking…",
+      pillProxy: "Proxy connected",
+      pillPoe: "Poe connected",
+      pillDemo: "Demo mode",
+      pillDemoTitle: "No proxyUrl set — demo/mock only if allowDemo is true. Deploy Apps Script and set CONFIG.proxyUrl for live LabConsult.",
+      badgeLive: "Live · ",
+      badgeDemo: "DEMO mock",
+      badgeScaffold: "Scaffolding feedback",
+      errHealthJson: "Proxy returned a health check JSON ({ok:true}) without feedback. Your POST may have become a GET, or the Web App needs Redeploy (Anyone, New version). Use the /exec URL.",
+      errProxyEmpty: "Proxy returned empty feedback.",
+      errNoProxyNoDemo: "Live LabConsult requires CONFIG.proxyUrl (Apps Script /exec). Demo/mock is disabled (allowDemo=false).",
+      demoDisclaimer: "— (DEMO mock only — not LabConsult. Set proxyUrl and keep allowDemo=false for live feedback.)",
+      modeTitle: "Connection status",
+      errEmptySteps: "Please enter your experiment steps first.",
+      sampleObjective: "Compare how different lubricants affect friction",
+      sampleSteps: [
+        "1. Put lubricant on the table",
+        "2. Place a wooden block on the lubricant",
+        "3. Loop a string around the wooden block",
+        "4. Hook the spring balance onto the string",
+        "5. Pull the wooden block with the spring balance",
+        "6. Read the reading on the spring balance",
+        "7. Wipe off the first lubricant",
+        "8. Put the second lubricant on the table",
+        "9. Repeat steps 2–6",
+        "10. Compare the readings for the two lubricants",
+      ].join("\n"),
+      langSuffix: "\n\n[Language instruction] Please reply entirely in English. You may gloss key science terms in Traditional Chinese in parentheses when helpful (e.g. fair test).",
+      userIntro: "Based on the student's experiment design below, provide scaffolding feedback (ask guiding questions only — do NOT rewrite the full method for them).\n\n",
+      userObjEmpty: "(Student did not state a clear aim)",
+      userObjHead: "[Experiment topic / aim]\n",
+      userStepsHead: "\n\n[Method / steps]\n",
+    },
+    "zh-Hant": {
+      docTitle: "實驗步驟鷹架反饋 · LabConsult",
+      title: "實驗步驟鷹架反饋",
+      subtitle: "生成式 AI 鷹架教學 · LabConsult",
+      panel1: "① 輸入你的實驗設計",
+      sampleBtn: "填入示範例子",
+      sampleTitle: "填入課堂示範例子",
+      objectiveLabel: '實驗主題／目標 <em>（可選）</em>',
+      objectivePh: "例如：比較不同潤滑劑對摩擦力的影響",
+      stepsLabel: '實驗步驟 <em>（請用編號列出）</em>',
+      stepsPh: "1. …\n2. …\n3. …",
+      submit: "獲取鷹架反饋",
+      clear: "清空",
+      hint: "AI 會用問題引導你改善步驟（公平測試 fair test、精確度等），不會直接代你重寫。",
+      panel2: "② AI 鷹架反饋",
+      badge: "鷹架反饋",
+      phIntro: "提交步驟後，反饋會顯示在這裡。",
+      ph1: "探究目標是否清楚",
+      ph2: "變數控制（公平測試 / fair test）",
+      ph3: "步驟精確度與量度",
+      ph4: "安全",
+      loading: "正在思考引導問題…",
+      panel3: "③ 修改步驟後再提交",
+      reviseLabel: "根據反饋修改你的步驟",
+      resubmit: "再次獲取反饋",
+      copyBack: "複製回上方",
+      footer: "供課堂使用 · 中一至中三科學（F1–3 Science）",
+      pillChecking: "檢查中…",
+      pillProxy: "已連接代理",
+      pillPoe: "已連接 Poe",
+      pillDemo: "示範模式",
+      pillDemoTitle: "未設定 proxyUrl — 僅當 allowDemo=true 才用示範 mock。正式請部署 Apps Script 並填入 CONFIG.proxyUrl",
+      badgeLive: "即時 · ",
+      badgeDemo: "DEMO 模擬",
+      badgeScaffold: "鷹架反饋",
+      errHealthJson: "代理回傳了健康檢查 JSON（{ok:true}）但沒有 feedback。POST 可能變成了 GET，或 Web App 需重新部署（Anyone、New version）。請使用 /exec 網址。",
+      errProxyEmpty: "代理未回傳反饋內容。",
+      errNoProxyNoDemo: "要用真 LabConsult，請設定 CONFIG.proxyUrl（Apps Script /exec）。示範 mock 已關閉（allowDemo=false）。",
+      demoDisclaimer: "— （僅 DEMO 模擬，不是 LabConsult。請設定 proxyUrl，並保持 allowDemo=false。）",
+      modeTitle: "連線狀態",
+      errEmptySteps: "請先輸入實驗步驟。",
+      sampleObjective: "比較不同潤滑劑對摩擦力的影響",
+      sampleSteps: [
+        "1. 在桌面上放上潤滑劑",
+        "2. 在潤滑劑上放上木塊",
+        "3. 用線在木塊上圍一圈",
+        "4. 用彈簧秤勾著線",
+        "5. 用彈簧秤拉動木塊",
+        "6. 量度彈簧秤上的度數",
+        "7. 把第一種潤滑劑擦乾淨",
+        "8. 把第二種潤滑劑放在桌面上",
+        "9. 重複步驟 2–6",
+        "10. 比較兩種潤滑劑的度數",
+      ].join("\n"),
+      langSuffix: "\n\n【語言指示】請全程以繁體中文（香港）回覆。科學術語可括註英文，例如 fair test（公平測試）。",
+      userIntro: "請根據以下學生提交的實驗設計，提供鷹架式反饋（只提問、不代寫完整步驟）。\n\n",
+      userObjEmpty: "（學生未填寫明確目標）",
+      userObjHead: "【實驗主題／目標】\n",
+      userStepsHead: "\n\n【實驗步驟】\n",
+    },
+  };
+
+  let currentLang = "en";
+  try {
+    const saved = localStorage.getItem(LANG_KEY);
+    if (saved === "en" || saved === "zh-Hant") currentLang = saved;
+  } catch (_) {}
+
+  const el = {
+    objective: document.getElementById("objective"),
+    steps: document.getElementById("steps"),
+    reviseSteps: document.getElementById("reviseSteps"),
+    submitBtn: document.getElementById("submitBtn"),
+    resubmitBtn: document.getElementById("resubmitBtn"),
+    clearBtn: document.getElementById("clearBtn"),
+    sampleBtn: document.getElementById("sampleBtn"),
+    copyBackBtn: document.getElementById("copyBackBtn"),
+    modePill: document.getElementById("modePill"),
+    feedbackBadge: document.getElementById("feedbackBadge"),
+    feedbackPlaceholder: document.getElementById("feedbackPlaceholder"),
+    feedbackLoading: document.getElementById("feedbackLoading"),
+    feedbackError: document.getElementById("feedbackError"),
+    feedbackBody: document.getElementById("feedbackBody"),
+    reviseBlock: document.getElementById("reviseBlock"),
+    langEn: document.getElementById("langEn"),
+    langZh: document.getElementById("langZh"),
+  };
+
+  function t() {
+    return I18N[currentLang] || I18N.en;
+  }
+
+  function applyUi() {
+    const s = t();
+    document.documentElement.lang = currentLang === "zh-Hant" ? "zh-Hant-HK" : "en";
+    document.title = s.docTitle;
+    document.getElementById("uiTitle").textContent = s.title;
+    document.getElementById("uiSubtitle").textContent = s.subtitle;
+    document.getElementById("uiPanel1Title").textContent = s.panel1;
+    el.sampleBtn.textContent = s.sampleBtn;
+    el.sampleBtn.title = s.sampleTitle;
+    document.getElementById("uiObjectiveLabel").innerHTML = s.objectiveLabel;
+    el.objective.placeholder = s.objectivePh;
+    document.getElementById("uiStepsLabel").innerHTML = s.stepsLabel;
+    el.steps.placeholder = s.stepsPh;
+    document.getElementById("uiSubmitText").textContent = s.submit;
+    el.clearBtn.textContent = s.clear;
+    document.getElementById("uiHint").textContent = s.hint;
+    document.getElementById("uiPanel2Title").textContent = s.panel2;
+    document.getElementById("uiPlaceholderIntro").textContent = s.phIntro;
+    document.getElementById("uiPh1").textContent = s.ph1;
+    document.getElementById("uiPh2").textContent = s.ph2;
+    document.getElementById("uiPh3").textContent = s.ph3;
+    document.getElementById("uiPh4").textContent = s.ph4;
+    document.getElementById("uiLoadingText").textContent = s.loading;
+    document.getElementById("uiPanel3Title").textContent = s.panel3;
+    document.getElementById("uiReviseLabel").textContent = s.reviseLabel;
+    document.getElementById("uiResubmitText").textContent = s.resubmit;
+    el.copyBackBtn.textContent = s.copyBack;
+    document.getElementById("uiFooter").textContent = s.footer;
+    el.modePill.title = s.modeTitle;
+    el.langEn.classList.toggle("active", currentLang === "en");
+    el.langZh.classList.toggle("active", currentLang === "zh-Hant");
+    // Keep Live/DEMO badge text if already showing a result; do not reset to generic.
+    if (!isHidden(el.feedbackBadge)) {
+      const cur = el.feedbackBadge.textContent || "";
+      if (!cur || cur === I18N.en.badge || cur === I18N["zh-Hant"].badge) {
+        el.feedbackBadge.textContent = s.badge;
+      }
+    }
+    updateModePill();
+  }
+
+  function setLang(lang) {
+    if (lang !== "en" && lang !== "zh-Hant") return;
+    currentLang = lang;
+    try { localStorage.setItem(LANG_KEY, lang); } catch (_) {}
+    applyUi();
+  }
+
+  function buildUserMessage(objective, steps) {
+    const s = t();
+    const obj = (objective || "").trim() || s.userObjEmpty;
+    return (
+      s.userIntro +
+      s.userObjHead + obj +
+      s.userStepsHead + steps.trim() + "\n" +
+      s.langSuffix
+    );
+  }
+
+  function mockFeedback(objective, steps) {
+    if (currentLang === "zh-Hant") return mockFeedbackZh(objective, steps);
+    return mockFeedbackEn(objective, steps);
+  }
+
+  function mockFeedbackEn(objective, steps) {
+    const objLine = (objective || "").trim();
+    const hasLubricant = ["lubricant", "hand cream", "oil", "peanut", "spring balance", "wooden block", "潤滑", "護手霜", "食油", "花生油", "彈簧秤", "木塊"].some(
+      (k) => steps.toLowerCase().includes(k.toLowerCase())
+    );
+    const parts = [];
+    parts.push("**1. Is the inquiry aim clear?**");
+    if (objLine) {
+      parts.push(
+        "- **Aim check**: You wrote \u201c" +
+          objLine.slice(0, 80) +
+          "\u201d. Think: what is your independent variable? What is your dependent variable? Can you write one sentence like \u201cInvestigate the effect of ___ on ___\u201d?"
+      );
+    } else {
+      parts.push(
+        '- **Aim check**: You have not stated a clear aim. What do you want to investigate or compare? Are the independent and dependent variables clear? Try one sentence: “Investigate the effect of ___ on ___”.'
+      );
+    }
+    parts.push("");
+    parts.push("**2. Variable control (fair test)**");
+    if (hasLubricant) {
+      parts.push(
+        "- **Amount**: If you use one drop of peanut oil but a large blob of hand cream, is that a fair comparison? How will you keep the amount of lubricant the same each time?"
+      );
+      parts.push("- **Area covered**: Could the area you spread matter? Do you need to keep the coated area the same?");
+      parts.push("- **Block condition**: Before switching to the second lubricant, besides wiping the table, should you also clean the bottom of the wooden block?");
+    } else {
+      parts.push(
+        "- **Controlled variables**: Apart from the one factor you change, are other conditions (amount, temperature, time, apparatus, sample condition) kept the same? Which is easiest to overlook?"
+      );
+      parts.push(
+        "- **Resetting**: Before the next condition, do you clean / zero / change the sample so leftovers do not affect results?"
+      );
+      parts.push("- **What should differ**: Between groups, what is the only thing that should change? Is everything else truly the same?");
+    }
+    parts.push("");
+    parts.push("**3. Precision and measurement**");
+    if (hasLubricant) {
+      parts.push(
+        "- **How you pull**: The steps say you pull the block. If you pull too hard or at uneven speeds, will the spring balance reading be unstable? How will you control pulling speed?"
+      );
+      parts.push(
+        "- **Reading accuracy**: The pointer may jump. Is one reading enough? Have you considered repeats to reduce random error?"
+      );
+      parts.push(
+        "- **Calibration**: Did you check that the spring balance points to “0” with nothing attached? (That is zeroing / calibration.)"
+      );
+    } else {
+      parts.push(
+        "- **Be specific**: Are the actions concrete enough? Are amounts given with units? Are time, temperature, or distance stated?"
+      );
+      parts.push("- **Repeats and records**: Is one trial enough? How will you record and compare data to reduce random error?");
+      parts.push("- **Apparatus**: Do you calibrate or zero before measuring? Is the moment of reading clear?");
+    }
+    parts.push("");
+    parts.push("**4. Safety**");
+    parts.push(
+      "- When using apparatus or materials, have you considered lab safety (slips, spills, proper storage)? If heating or chemicals are involved, do you need a safety note?"
+    );
+    parts.push("");
+    parts.push("Try revising your steps using these questions, then submit again. 💪");
+    parts.push("");
+    parts.push(t().demoDisclaimer);
+    return parts.join("\n");
+  }
+
+  function mockFeedbackZh(objective, steps) {
+    const objLine = (objective || "").trim();
+    const hasLubricant = ["潤滑", "護手霜", "食油", "花生油", "彈簧秤", "木塊", "lubricant", "oil", "spring balance", "wooden block"].some(
+      (k) => steps.toLowerCase().includes(k.toLowerCase())
+    );
+    const parts = [];
+    parts.push("**1. 探究目標是否清楚**");
+    if (objLine) {
+      parts.push(
+        "- **目標檢視**：你寫了「" +
+          objLine.slice(0, 80) +
+          "」。想想：你想比較的自變項（independent variable）" +
+          "是甚麼？應變項（dependent variable）又是甚麼？能否用一句話寫成「探究 ___ 對 ___ 的影響」？"
+      );
+    } else {
+      parts.push(
+        "- **目標檢視**：你未寫明實驗目的。你想探究／比較甚麼？自變項與應變項是否清楚？" +
+          "試用一句話寫成「探究 ___ 對 ___ 的影響」。"
+      );
+    }
+    parts.push("");
+    parts.push("**2. 關於變數控制（公平測試 / fair test）**");
+    if (hasLubricant) {
+      parts.push(
+        "- **份量問題**：如果只塗一滴花生油，卻塗一大坨護手霜，這樣的比較公平嗎？" +
+          "你打算怎樣確保每次「潤滑劑」的份量相同？"
+      );
+      parts.push("- **塗抹範圍**：塗抹的面積大小會否影響結果？你需否固定塗抹的範圍？");
+      parts.push("- **木塊的狀態**：轉換第二種潤滑劑前，除了檯面，木塊底部需否處理？");
+    } else {
+      parts.push(
+        "- **控制變項**：除了你想改變的那個因素，其餘條件（份量、溫度、時間、儀器、樣本狀態）" +
+          "有否保持相同？哪一項最容易被忽略？"
+      );
+      parts.push(
+        "- **重置條件**：換下一組條件前，有否清潔／歸零／更換樣本，避免上一輪殘留影響結果？"
+      );
+      parts.push("- **比較基準**：兩組（或多組）之間，唯一應改變的是甚麼？其餘是否真的一樣？");
+    }
+    parts.push("");
+    parts.push("**3. 關於步驟的精確度與量度**");
+    if (hasLubricant) {
+      parts.push(
+        "- **拉動的方式**：步驟中提到「拉動木塊」。想想：如果用力過猛或速度不一致，" +
+          "彈簧秤讀數會否不穩定？你應如何控制拉動速度？"
+      );
+      parts.push(
+        "- **讀數的準確性**：彈簧秤指針可能會跳動。量一次夠不夠反映真實情況？" +
+          "有否考慮「重複實驗」以減低隨機誤差？"
+      );
+      parts.push(
+        "- **測量工具**：你有否檢查彈簧秤在未掛物件時是否指向「0」？（這就是我們常說的校準／歸零。）"
+      );
+    } else {
+      parts.push(
+        "- **動作具體化**：步驟中的動作是否夠具體？份量有單位嗎？時間、溫度、距離有否寫明？"
+      );
+      parts.push("- **重複與記錄**：只做一次夠不夠？如何記錄數據並作比較，以減低隨機誤差？");
+      parts.push("- **儀器使用**：量度前有否校準或歸零？讀數時機是否清楚？");
+    }
+    parts.push("");
+    parts.push("**4. 安全**");
+    parts.push(
+      "- 使用儀器或物料時，有否注意實驗室安全（例如滑倒、濺出、正確存放）？" +
+        "若步驟涉及加熱或化學品，需否補充安全提醒？"
+    );
+    parts.push("");
+    parts.push("試根據以上問題修改你的步驟，再交一次給我看看。💪");
+    parts.push("");
+    parts.push(t().demoDisclaimer);
+    return parts.join("\n");
+  }
+
+  function setBusy(busy) {
+    el.submitBtn.disabled = busy;
+    el.resubmitBtn.disabled = busy;
+    el.sampleBtn.disabled = busy;
+  }
+
+  /** Primary visibility for Google Sites (strips/ignores `hidden` attribute). */
+  function setHidden(node, hide) {
+    if (!node) return;
+    node.classList.toggle("is-hidden", !!hide);
+    node.hidden = !!hide;
+  }
+
+  function isHidden(node) {
+    if (!node) return true;
+    return node.classList.contains("is-hidden") || !!node.hidden;
+  }
+
+  function showState({ loading = false, error = "", body = "" } = {}) {
+    const showPlaceholder = !(loading || error || body);
+    setHidden(el.feedbackPlaceholder, !showPlaceholder);
+    setHidden(el.feedbackLoading, !loading);
+    setHidden(el.feedbackError, !error);
+    setHidden(el.feedbackBody, !body);
+    if (error) el.feedbackError.textContent = error;
+    if (body) el.feedbackBody.innerHTML = renderMarkdownLite(body);
+  }
+
+  /** Idle UI only — never auto-request feedback on load. */
+  function resetToIdle() {
+    setHidden(el.feedbackBadge, true);
+    setHidden(el.reviseBlock, true);
+    showState({});
+  }
+
+  function renderMarkdownLite(text) {
+    const escape = (s) =>
+      s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return text
+      .split("\n")
+      .map((line) => {
+        const raw = line;
+        const trimmed = raw.trim();
+        const isHeading =
+          /^\*\*\d+\./.test(trimmed) ||
+          (/^\*\*.+\*\*$/.test(trimmed) && !trimmed.slice(2, -2).includes("**"));
+        let tline = escape(raw);
+        tline = tline.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+        if (isHeading) return `<span class="md-h">${tline}</span>`;
+        if (/^[-•]\s+/.test(raw)) {
+          return `<span class="md-li">${tline.replace(/^[-•]\s+/, "• ")}</span>`;
+        }
+        if (!raw.trim()) return "<br />";
+        return `<span>${tline}</span><br />`;
+      })
+      .join("");
+  }
+
+  function updateModePill() {
+    const s = t();
+    const proxy = (CONFIG.proxyUrl || "").trim();
+    const key = (CONFIG.poeApiKey || "").trim();
+    const allowDemo = CONFIG.allowDemo === true;
+    if (proxy) {
+      // Never claim "Live" on the pill until a real reply arrives — show proxy connected only.
+      el.modePill.textContent = s.pillProxy;
+      el.modePill.className = "status-pill live";
+      el.modePill.title = s.modeTitle;
+    } else if (key) {
+      el.modePill.textContent = s.pillPoe;
+      el.modePill.className = "status-pill warn";
+      el.modePill.title = s.modeTitle;
+    } else if (allowDemo) {
+      el.modePill.textContent = s.pillDemo;
+      el.modePill.className = "status-pill demo";
+      el.modePill.title = s.pillDemoTitle;
+    } else {
+      el.modePill.textContent = s.pillDemo;
+      el.modePill.className = "status-pill warn";
+      el.modePill.title = s.errNoProxyNoDemo;
+    }
+  }
+
+  function mapPoeError(status, body) {
+    const lower = String(body || "").toLowerCase();
+    if (currentLang === "zh-Hant") {
+      if (status === 401) return "API 金鑰無效或已過期（401）。請檢查金鑰。";
+      if (status === 402) return "Poe 點數不足（402）。請到 poe.com 充值或檢查用量。";
+      if (status === 404 || lower.includes("private") || lower.includes("not found")) {
+        return "找不到該 bot，或私人 bot 暫不支援 API（404）。目前模型：" + (CONFIG.model || "LabConsult") + "。請確認 bot 已公開。";
+      }
+      if (status === 429) return "請求過於頻繁（429）。請稍後再試。";
+      return "Poe API 錯誤（" + status + "）：" + String(body || "").slice(0, 300);
+    }
+    if (status === 401) return "Invalid or expired API key (401). Check your key.";
+    if (status === 402) return "Insufficient Poe points (402). Top up at poe.com or check usage.";
+    if (status === 404 || lower.includes("private") || lower.includes("not found")) {
+      return "Bot not found, or private bots are not supported via API (404). Model: " + (CONFIG.model || "LabConsult") + ". Make sure the bot is public.";
+    }
+    if (status === 429) return "Too many requests (429). Please try again later.";
+    return "Poe API error (" + status + "): " + String(body || "").slice(0, 300);
+  }
+
+  async function fetchViaProxy(objective, steps) {
+    const url = CONFIG.proxyUrl.trim();
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ objective, steps, lang: currentLang }),
+      redirect: "follow",
+    });
+    const rawText = await res.text();
+    let data;
+    try {
+      data = JSON.parse(rawText);
+    } catch (_) {
+      throw new Error(
+        currentLang === "zh-Hant"
+          ? "代理回傳非 JSON（HTTP " + res.status + "）。請確認 Apps Script 已部署為 Web App（Anyone），並使用 /exec 網址。\n" + rawText.slice(0, 200)
+          : "Proxy returned non-JSON (HTTP " + res.status + "). Confirm Apps Script is deployed as a Web App (Anyone) using the /exec URL.\n" + rawText.slice(0, 200)
+      );
+    }
+    if (data && data.error) {
+      throw new Error(String(data.error));
+    }
+    if (!res.ok) {
+      throw new Error(
+        currentLang === "zh-Hant"
+          ? ("代理錯誤（" + res.status + "）")
+          : ("Proxy error (" + res.status + ")")
+      );
+    }
+    const feedback = data.feedback;
+    if (data.ok === true && (feedback === undefined || feedback === null || !String(feedback).trim())) {
+      throw new Error(t().errHealthJson);
+    }
+    if (feedback === undefined || feedback === null || !String(feedback).trim()) {
+      throw new Error(t().errProxyEmpty);
+    }
+    return {
+      feedback: String(feedback),
+      model: data.model || CONFIG.model || "LabConsult",
+      source: data.source || "poe",
+    };
+  }
+
+  async function fetchViaPoeDirect(objective, steps) {
+    const key = CONFIG.poeApiKey.trim();
+    const payload = {
+      model: CONFIG.model || "LabConsult",
+      messages: [
+        { role: "system", content: CONFIG.systemPrompt || "" },
+        { role: "user", content: buildUserMessage(objective, steps) },
+      ],
+      stream: false,
+    };
+    let res;
+    try {
+      res = await fetch(POE_API_URL, {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer " + key,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+    } catch (err) {
+      throw new Error(
+        currentLang === "zh-Hant"
+          ? "無法直接呼叫 api.poe.com（多半是 CORS 或瀏覽器封鎖）。\n請改用 Google Apps Script 代理：把 /exec 網址填入 CONFIG.proxyUrl，並把 poeApiKey 留空。\n（" + (err && err.message ? err.message : String(err)) + "）"
+          : "Cannot call api.poe.com directly (often CORS or browser block).\nUse the Google Apps Script proxy: set CONFIG.proxyUrl to the /exec URL and leave poeApiKey empty.\n(" + (err && err.message ? err.message : String(err)) + ")"
+      );
+    }
+    const text = await res.text();
+    if (!res.ok) throw new Error(mapPoeError(res.status, text));
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch (_) {
+      throw new Error(
+        currentLang === "zh-Hant"
+          ? "Poe 回傳非 JSON：" + text.slice(0, 200)
+          : "Poe returned non-JSON: " + text.slice(0, 200)
+      );
+    }
+    const content = (((data.choices || [])[0] || {}).message || {}).content || "";
+    if (!String(content).trim()) {
+      throw new Error(currentLang === "zh-Hant" ? "未收到反饋內容。請稍後再試。" : "No feedback received. Please try again.");
+    }
+    return {
+      feedback: String(content),
+      model: CONFIG.model || "LabConsult",
+      source: "poe-direct",
+    };
+  }
+
+  async function requestFeedback(stepsText) {
+    const objective = el.objective.value.trim();
+    const steps = (stepsText || "").trim();
+    if (!steps) {
+      showState({ error: t().errEmptySteps });
+      return;
+    }
+
+    setBusy(true);
+    setHidden(el.feedbackBadge, true);
+    setHidden(el.reviseBlock, true);
+    showState({ loading: true });
+
+    try {
+      let result;
+      let usedMock = false;
+      const proxy = (CONFIG.proxyUrl || "").trim();
+      const key = (CONFIG.poeApiKey || "").trim();
+      const allowDemo = CONFIG.allowDemo === true;
+
+      if (proxy) {
+        // Never fall back to mock when a proxy is configured — show errors instead.
+        result = await fetchViaProxy(objective, steps);
+      } else if (key) {
+        result = await fetchViaPoeDirect(objective, steps);
+      } else if (allowDemo) {
+        await new Promise((r) => setTimeout(r, 350));
+        result = {
+          feedback: mockFeedback(objective, steps),
+          model: "mock",
+          source: "mock",
+        };
+        usedMock = true;
+      } else {
+        throw new Error(t().errNoProxyNoDemo);
+      }
+
+      const feedback = typeof result === "string" ? result : result.feedback;
+      const modelName = (result && result.model) || CONFIG.model || "LabConsult";
+      const source = (result && result.source) || "";
+      usedMock = usedMock || source === "mock";
+
+      showState({ body: feedback });
+      if (usedMock) {
+        el.feedbackBadge.textContent = t().badgeDemo;
+      } else {
+        el.feedbackBadge.textContent = t().badgeLive + modelName;
+      }
+      setHidden(el.feedbackBadge, false);
+      el.reviseSteps.value = steps;
+      setHidden(el.reviseBlock, false);
+      el.reviseBlock.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    } catch (err) {
+      showState({ error: (err && err.message) || String(err) });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  el.submitBtn.addEventListener("click", () => requestFeedback(el.steps.value));
+  el.resubmitBtn.addEventListener("click", () => {
+    el.steps.value = el.reviseSteps.value;
+    requestFeedback(el.reviseSteps.value);
+  });
+  el.copyBackBtn.addEventListener("click", () => {
+    el.steps.value = el.reviseSteps.value;
+    el.steps.focus();
+  });
+  el.clearBtn.addEventListener("click", () => {
+    el.objective.value = "";
+    el.steps.value = "";
+    el.reviseSteps.value = "";
+    resetToIdle();
+  });
+  el.sampleBtn.addEventListener("click", () => {
+    const s = t();
+    el.objective.value = s.sampleObjective;
+    el.steps.value = s.sampleSteps;
+    el.steps.focus();
+  });
+  el.langEn.addEventListener("click", () => setLang("en"));
+  el.langZh.addEventListener("click", () => setLang("zh-Hant"));
+
+  // Force idle UI first (Sites may have stripped `hidden` before JS runs).
+  resetToIdle();
+  applyUi();
+  // applyUi only updates labels — re-assert idle so language toggle never unhides loading.
+  resetToIdle();
+})();
+</script>
+</body>
+</html>
