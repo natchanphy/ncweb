@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Physics: Free Fall under Gravity</title>
+<style>
+  :root {
+    --blue: #1565c0;
+    --orange: #e65100;
+    --green: #2e7d32;
+    --ink: #333;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #f0f2f5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+    margin: 0;
+    color: var(--ink);
+  }
+  h1 { color: #333; margin: 0 0 5px; text-align: center; }
+  p.subtitle { color: #666; margin: 0 0 16px; font-size: 0.9em; text-align: center; }
+  .main-container {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 1240px;
+    gap: 18px;
+  }
+  .card {
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+    padding: 15px;
+  }
+  .card h2 { margin: 0 0 10px; font-size: 1.1em; color: #333; }
+
+  /* Controls */
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px 22px;
+    padding: 18px 20px;
+  }
+  .control-group { display: flex; flex-direction: column; gap: 6px; }
+  label { font-weight: 600; color: #555; font-size: 0.92em; }
+  .label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .num-wrap { display: flex; align-items: center; gap: 4px; color: #007bff; font-weight: 600; }
+  input[type="number"] {
+    width: 78px;
+    padding: 4px 6px;
+    font-size: 15px;
+    border: 1px solid #bbb;
+    border-radius: 5px;
+    color: #007bff;
+    font-weight: 600;
+    text-align: right;
+  }
+  input[type="range"] { width: 100%; margin: 2px 0; accent-color: #007bff; }
+  .hint { color: #888; font-size: 0.8em; }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .presets button {
+    border: 1px solid #b0bec5; background: #f5f7fa; color: #333;
+    border-radius: 14px; padding: 4px 11px; font-size: 0.85em; cursor: pointer;
+  }
+  .presets button:hover { background: #e3eaf3; }
+  .check { display: flex; align-items: center; gap: 6px; font-weight: 500; color: #444; cursor: pointer; }
+  select {
+    padding: 4px 6px; font-size: 14px; border: 1px solid #bbb; border-radius: 5px; background: white;
+  }
+
+  .btn-row {
+    grid-column: 1 / -1;
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 12px;
+    padding-top: 12px; border-top: 1px solid #eee;
+  }
+  button.action-btn {
+    padding: 10px 20px; font-size: 14px; border: none; border-radius: 5px;
+    cursor: pointer; font-weight: bold; color: white; min-width: 120px;
+  }
+  .btn-play { background-color: #28a745; }
+  .btn-play:hover { background-color: #218838; }
+  .btn-reset { background-color: #dc3545; }
+  .btn-reset:hover { background-color: #c82333; }
+
+  /* Convention */
+  .convention {
+    background: #fff8e1; border: 1px solid #ffe082; border-radius: 10px;
+    padding: 10px 16px; font-size: 0.92em; line-height: 1.5;
+  }
+  .convention strong { color: #5d4037; }
+  .convention ul { margin: 4px 0 0 18px; padding: 0; }
+
+  /* Panels */
+  .panels {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  .canvas-wrapper {
+    position: relative; overflow: hidden; border: 1px solid #ddd; border-radius: 8px;
+    width: 100%;
+  }
+  canvas { display: block; width: 100%; height: auto; }
+  #simCanvas { background: #eef; }
+  #graphCanvas { background: #fff; }
+
+  .readouts {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .ro {
+    background: #f8f9fa; border: 1px solid #e9ecef; border-radius: 6px;
+    padding: 5px 4px; text-align: center; font-size: 0.85em; color: #555;
+  }
+  .ro b { display: block; font-size: 1.15em; color: #222; font-variant-numeric: tabular-nums; }
+  .ro.vx b { color: var(--blue); }
+  .ro.vy b { color: var(--orange); }
+  .status { margin-top: 8px; font-size: 0.9em; color: #444; min-height: 1.3em; }
+  .status.landed { color: #b71c1c; font-weight: 600; }
+
+  .graph-head {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    margin-bottom: 10px;
+  }
+  .graph-head h2 { margin: 0; }
+  .seg { display: inline-flex; border: 1px solid #90a4ae; border-radius: 6px; overflow: hidden; }
+  .seg button {
+    border: none; background: #fff; padding: 6px 14px; font-size: 0.95em; cursor: pointer; color: #333;
+    border-right: 1px solid #cfd8dc;
+  }
+  .seg button:last-child { border-right: none; }
+  .seg button.active { background: #1565c0; color: #fff; font-weight: bold; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.88em; margin-top: 8px; color: #444; }
+  .legend span::before {
+    content: ""; display: inline-block; width: 22px; height: 3px; margin-right: 6px; vertical-align: middle;
+    background: var(--c);
+  }
+  .legend span.dash::before { background: repeating-linear-gradient(90deg, var(--c) 0 6px, transparent 6px 10px); }
+  .graph-note { font-size: 0.85em; color: #666; margin-top: 6px; }
+
+  /* Equations / summary */
+  .info { display: grid; grid-template-columns: 1.1fr 1fr; gap: 18px; }
+  .eq { font-family: 'Cambria Math', 'Times New Roman', serif; font-size: 1.05em; line-height: 1.9; }
+  .eq .sub { font-size: 0.75em; }
+  table.summary { width: 100%; border-collapse: collapse; font-size: 0.93em; }
+  table.summary td { padding: 5px 6px; border-bottom: 1px solid #eee; }
+  table.summary td:last-child { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .small { font-size: 0.82em; color: #777; }
+
+  @media (max-width: 900px) {
+    .panels, .info { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 520px) {
+    body { padding: 10px 8px; }
+    h1 { font-size: 1.5em; }
+    .card { padding: 10px; }
+    .readouts { grid-template-columns: repeat(3, 1fr); }
+    button.action-btn { min-width: 100px; padding: 10px 14px; }
+  }
+
+  /* Motion controls beside the animation */
+  .motion-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .motion-head h2 { margin: 0; }
+  .sim-buttons { display: flex; gap: 10px; }
+  button.action-btn { min-height: 44px; min-width: 128px; font-size: 15px; touch-action: manipulation; }
+  .btn-play.is-running { background-color: #f0ad00; color: #222; }
+  .btn-play.is-running:hover { background-color: #d99c00; }
+  #simCanvas { cursor: pointer; }
+  .time-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  .time-row label { white-space: nowrap; }
+  .time-row input[type="range"] { flex: 1; min-width: 0; height: 36px; }
+  .time-val { white-space: nowrap; font-variant-numeric: tabular-nums; color: #007bff; font-weight: 600; min-width: 92px; text-align: right; }
+  .tap-hint { font-size: 0.82em; color: #777; margin-top: 2px; }
+  input[type="range"] { height: 32px; touch-action: pan-y; }
+  .seg button { min-height: 40px; }
+  html, body { overflow-x: hidden; }
+
+  @media (max-width: 900px) {
+    /* Phone / tablet: show the animation first, settings below it */
+    .main-container { display: flex; }
+    .panels { order: 1; }
+    .controls { order: 2; }
+    .convention { order: 3; }
+    .info { order: 4; }
+  }
+  @media (max-width: 520px) {
+    body { font-size: 16px; }
+    label { font-size: 1em; }
+    .hint { font-size: 0.85em; }
+    input[type="number"] { width: 92px; min-height: 44px; font-size: 18px; }
+    input[type="range"] { height: 44px; }
+    .time-row input[type="range"] { height: 44px; }
+    .presets { gap: 8px; }
+    .presets button { min-height: 44px; padding: 6px 14px; font-size: 0.95em; border-radius: 22px; }
+    select { min-height: 44px; font-size: 16px; }
+    .check { min-height: 44px; font-size: 1em; }
+    .check input { width: 22px; height: 22px; }
+    .sim-buttons { flex: 1; justify-content: flex-end; }
+    .sim-buttons .action-btn { flex: 1; max-width: 170px; min-width: 0; min-height: 48px; font-size: 16px; }
+    .seg button { min-height: 44px; min-width: 58px; font-size: 1.05em; padding: 6px 12px; }
+    .status { font-size: 0.95em; }
+    .ro { font-size: 0.9em; }
+  }
+  @media (max-width: 370px) {
+    .motion-head h2 { display: none; }
+    .sim-buttons { width: 100%; }
+    .sim-buttons .action-btn { max-width: none; }
+  }
+</style>
+</head>
+<body>
+
+<h1>Free Fall under Gravity</h1>
+<p class="subtitle">Projectile motion with <i>g</i> = 9.81 m s<sup>−2</sup> &nbsp;·&nbsp; air resistance neglected &nbsp;·&nbsp; Nat Chan</p>
+
+<div class="main-container">
+
+  <!-- Controls -->
+  <div class="card controls">
+    <div class="control-group">
+      <div class="label-row">
+        <label for="hNum">Initial height <i>h</i> above ground</label>
+        <span class="num-wrap"><input type="number" id="hNum" min="0" max="200" step="1" value="20"> m</span>
+      </div>
+      <input type="range" id="hRange" min="0" max="100" step="1" value="20">
+      <span class="hint">Height of the release point above the ground (default 20 m).</span>
+    </div>
+
+    <div class="control-group">
+      <div class="label-row">
+        <label for="uxNum">Initial horizontal velocity <i>u</i><sub>x</sub></label>
+        <span class="num-wrap"><input type="number" id="uxNum" min="-50" max="50" step="0.5" value="0"> m s<sup>−1</sup></span>
+      </div>
+      <input type="range" id="uxRange" min="-30" max="30" step="0.5" value="0">
+      <span class="hint">Positive: to the right. Negative: to the left.</span>
+    </div>
+
+    <div class="control-group">
+      <div class="label-row">
+        <label for="uyNum">Initial vertical velocity <i>u</i><sub>y</sub></label>
+        <span class="num-wrap"><input type="number" id="uyNum" min="-50" max="50" step="0.5" value="0"> m s<sup>−1</sup></span>
+      </div>
+      <input type="range" id="uyRange" min="-30" max="30" step="0.5" value="0">
+      <span class="hint">Default 0 (released / projected horizontally). Positive: thrown upward. Negative: thrown downward.</span>
+    </div>
+
+    <div class="control-group">
+      <label>Presets</label>
+      <div class="presets" id="presets">
+        <button data-h="20" data-ux="0" data-uy="0">Drop from rest</button>
+        <button data-h="20" data-ux="10" data-uy="0">Horizontal projection</button>
+        <button data-h="20" data-ux="8" data-uy="12">Projected upward</button>
+        <button data-h="20" data-ux="5" data-uy="-8">Thrown downward</button>
+      </div>
+      <div class="label-row" style="margin-top:6px;">
+        <label for="speedSel">Playback speed</label>
+        <select id="speedSel">
+          <option value="0.25">0.25× (slow motion)</option>
+          <option value="0.5">0.5× (slow motion)</option>
+          <option value="1" selected>1× (real time)</option>
+          <option value="2">2×</option>
+        </select>
+      </div>
+      <label class="check"><input type="checkbox" id="arrowChk" checked> Show velocity and component arrows</label>
+      <label class="check"><input type="checkbox" id="strobeChk" checked> Show positions at equal time intervals</label>
+    </div>
+
+  </div>
+
+  <!-- Sign convention -->
+  <div class="convention">
+    <strong>Sign convention</strong>
+    <ul>
+      <li><b>Vertically upward is positive</b>, so the acceleration is <i>a</i><sub>y</sub> = −<i>g</i> = −9.81 m s<sup>−2</sup> throughout the flight.</li>
+      <li><b>Horizontally, the direction of the launch to the right is positive</b> (+<i>x</i>). There is no horizontal force, so <i>a</i><sub>x</sub> = 0 and <i>v</i><sub>x</sub> is constant.</li>
+      <li>The origin is on the ground, directly below the release point, so the initial position is <i>x</i> = 0, <i>y</i> = <i>h</i>.</li>
+      <li>If <i>u</i><sub>y</sub> is negative, the object is thrown downward; if <i>u</i><sub>y</sub> = 0, it is released from rest or projected horizontally.</li>
+    </ul>
+  </div>
+
+  <!-- Simulation + graph -->
+  <div class="panels">
+    <div class="card">
+      <div class="motion-head">
+        <h2>Motion</h2>
+        <div class="sim-buttons">
+          <button class="action-btn btn-play" id="playBtn">▶ Play</button>
+          <button class="action-btn btn-reset" id="resetBtn">↺ Reset</button>
+        </div>
+      </div>
+      <div class="canvas-wrapper"><canvas id="simCanvas" width="600" height="450"></canvas></div>
+      <div class="time-row">
+        <label for="timeSlider">Time <i>t</i></label>
+        <input type="range" id="timeSlider" min="0" max="2.0193" step="0.001" value="0" aria-label="Time t">
+        <span class="time-val"><span id="timeVal">0.00</span> / <span id="timeMax">2.02</span> s</span>
+      </div>
+      <div class="tap-hint">Tip: tap the animation to pause or continue. Drag the time slider to any moment.</div>
+      <div class="readouts">
+        <div class="ro">time<br><i>t</i> / s<b id="rT">0.00</b></div>
+        <div class="ro">position<br><i>x</i> / m<b id="rX">0.00</b></div>
+        <div class="ro">position<br><i>y</i> / m<b id="rY">20.00</b></div>
+        <div class="ro vx">velocity<br><i>v</i><sub>x</sub> / m s<sup>−1</sup><b id="rVx">10.00</b></div>
+        <div class="ro vy">velocity<br><i>v</i><sub>y</sub> / m s<sup>−1</sup><b id="rVy">0.00</b></div>
+        <div class="ro">speed<br><i>v</i> / m s<sup>−1</sup><b id="rV">10.00</b></div>
+      </div>
+      <div class="status" id="status">Press ▶ Play to start.</div>
+    </div>
+
+    <div class="card">
+      <div class="graph-head">
+        <h2 id="graphTitle">Position–time graph</h2>
+        <div class="seg" id="graphSeg">
+          <button data-g="st" class="active"><i>s</i>–<i>t</i></button>
+          <button data-g="vt"><i>v</i>–<i>t</i></button>
+          <button data-g="at"><i>a</i>–<i>t</i></button>
+        </div>
+      </div>
+      <div class="canvas-wrapper" style="background:#fff;"><canvas id="graphCanvas" width="600" height="450"></canvas></div>
+      <div class="legend" id="legend"></div>
+      <div class="graph-note">The dashed vertical line marks the current time of the animation.</div>
+    </div>
+  </div>
+
+  <!-- Equations + summary -->
+  <div class="info">
+    <div class="card">
+      <h2>Equations of motion</h2>
+      <div class="eq">
+        <i>x</i> = <i>u</i><sub>x</sub> <i>t</i><br>
+        <i>y</i> = <i>h</i> + <i>u</i><sub>y</sub> <i>t</i> − ½ <i>g</i> <i>t</i><sup>2</sup><br>
+        <i>v</i><sub>x</sub> = <i>u</i><sub>x</sub><br>
+        <i>v</i><sub>y</sub> = <i>u</i><sub>y</sub> − <i>g</i> <i>t</i><br>
+        <i>a</i><sub>x</sub> = 0 , &nbsp; <i>a</i><sub>y</sub> = −<i>g</i> = −9.81 m s<sup>−2</sup>
+      </div>
+      <div class="small" style="margin-top:6px;">with <i>g</i> = 9.81 m s<sup>−2</sup>. Speed <i>v</i> = √(<i>v</i><sub>x</sub><sup>2</sup> + <i>v</i><sub>y</sub><sup>2</sup>).</div>
+    </div>
+    <div class="card">
+      <h2>Predicted results</h2>
+      <table class="summary" id="summary"></table>
+      <div class="small" style="margin-top:6px;">Calculated from the equations; values at landing are taken just before impact.</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+  const G = 9.81;
+
+  // ---------- State ----------
+  const S = {
+    h: 20, ux: 0, uy: 0,
+    t: 0, running: false, landed: false,
+    speed: 1, arrows: true, strobe: true,
+    graph: "st"
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const simCanvas = $("simCanvas"), sctx = simCanvas.getContext("2d");
+  const graphCanvas = $("graphCanvas"), gctx = graphCanvas.getContext("2d");
+
+  // ---------- Physics ----------
+  const pos = (t) => ({ x: S.ux * t, y: S.h + S.uy * t - 0.5 * G * t * t });
+  const vel = (t) => ({ vx: S.ux, vy: S.uy - G * t });
+  function landingTime() {
+    // h + uy t - 0.5 g t^2 = 0  ->  t = (uy + sqrt(uy^2 + 2 g h)) / g
+    const disc = S.uy * S.uy + 2 * G * S.h;
+    const t = (S.uy + Math.sqrt(Math.max(0, disc))) / G;
+    return Math.max(0, t);
+  }
+  const T = () => landingTime();
+  function timeOfMaxHeight() {
+    return S.uy > 0 ? S.uy / G : 0;
+  }
+  function fmt(v, d = 2) {
+    if (Math.abs(v) < 0.5 * Math.pow(10, -d)) v = 0; // avoid "-0.00"
+    return v.toFixed(d);
+  }
+
+  // ---------- Canvas sizing (DPR aware) ----------
+  function fitCanvas(c, ctx, cssH) {
+    const w = Math.max(200, Math.round(c.parentElement.clientWidth));
+    const h = Math.round(cssH);
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
+      c.width = Math.round(w * dpr);
+      c.height = Math.round(h * dpr);
+    }
+    c.style.height = h + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { w, h };
+  }
+
+  // Subscript-aware text: "v_y" -> v with subscript y. Use "^" for superscript.
+  function drawRich(ctx, text, x, y, align = "left", baseline = "alphabetic") {
+    const font = ctx.font;
+    const m = font.match(/(\d+(?:\.\d+)?)px/);
+    const size = m ? parseFloat(m[1]) : 14;
+    const parts = [];
+    const re = /([_^])\{?([^{}\s_^]+)\}?/g;
+    let last = 0, mm;
+    while ((mm = re.exec(text)) !== null) {
+      if (mm.index > last) parts.push({ s: text.slice(last, mm.index), k: "n" });
+      parts.push({ s: mm[2], k: mm[1] === "_" ? "sub" : "sup" });
+      last = re.lastIndex;
+    }
+    if (last < text.length) parts.push({ s: text.slice(last), k: "n" });
+    let total = 0;
+    const widths = parts.map(p => {
+      ctx.font = p.k === "n" ? font : font.replace(/(\d+(?:\.\d+)?)px/, (size * 0.72) + "px");
+      const w = ctx.measureText(p.s).width;
+      total += w;
+      return w;
+    });
+    let cx = align === "center" ? x - total / 2 : align === "right" ? x - total : x;
+    parts.forEach((p, i) => {
+      ctx.font = p.k === "n" ? font : font.replace(/(\d+(?:\.\d+)?)px/, (size * 0.72) + "px");
+      const dy = p.k === "sub" ? size * 0.28 : p.k === "sup" ? -size * 0.45 : 0;
+      const oldB = ctx.textBaseline;
+      ctx.textBaseline = baseline;
+      ctx.textAlign = "left";
+      ctx.fillText(p.s, cx, y + dy);
+      ctx.textBaseline = oldB;
+      cx += widths[i];
+    });
+    ctx.font = font;
+  }
+
+  // ---------- Nice ticks ----------
+  function niceStep(range, target) {
+    const raw = range / target;
+    const p = Math.pow(10, Math.floor(Math.log10(raw)));
+    const f = raw / p;
+    const nf = f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10;
+    return nf * p;
+  }
+  function ticks(min, max, target) {
+    const step = niceStep(max - min || 1, target);
+    const out = [];
+    const start = Math.ceil(min / step - 1e-9) * step;
+    for (let v = start; v <= max + 1e-9 * step; v += step) out.push(Math.abs(v) < step * 1e-9 ? 0 : v);
+    return { step, list: out };
+  }
+  function tickLabel(v, step) {
+    const d = step >= 1 ? (Number.isInteger(step) ? 0 : 1) : step >= 0.1 ? 1 : 2;
+    return fmt(v, d);
+  }
+
+  // ---------- Simulation drawing ----------
+  let simSize = { w: 600, h: 450 };
+
+  function arrow(ctx, x0, y0, x1, y1, color, width, dash) {
+    const dx = x1 - x0, dy = y1 - y0;
+    const len = Math.hypot(dx, dy);
+    if (len < 2) return;
+    const ux = dx / len, uy = dy / len;
+    const head = Math.min(11, Math.max(6, len * 0.35));
+    ctx.save();
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = width;
+    ctx.setLineDash(dash || []);
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1 - ux * head * 0.6, y1 - uy * head * 0.6);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x1 - ux * head - uy * head * 0.45, y1 - uy * head + ux * head * 0.45);
+    ctx.lineTo(x1 - ux * head + uy * head * 0.45, y1 - uy * head - ux * head * 0.45);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawSim() {
+    const narrow = simSize.w < 480;
+    const { w, h } = fitCanvas(simCanvas, sctx, narrow ? Math.round(simSize.w * 0.95) : Math.round(simSize.w * 0.75));
+    simSize = { w, h };
+    const ctx = sctx;
+    const fs = narrow ? 11 : 13;
+    ctx.clearRect(0, 0, w, h);
+
+    const Tl = T();
+    // World bounds over the flight
+    const tm = timeOfMaxHeight();
+    const yTop = Math.max(S.h, pos(Math.min(tm, Tl)).y, 0.5);
+    const xEnd = S.ux * Tl;
+    let xMin = Math.min(0, xEnd), xMax = Math.max(0, xEnd);
+    // minimum horizontal span so a vertical drop isn't cramped, and room for arrows
+    const minSpanX = yTop * 0.9;
+    if (xMax - xMin < minSpanX) {
+      if (S.ux < 0) xMin = xMax - minSpanX; else xMax = xMin + minSpanX;
+    }
+    const padX = (xMax - xMin) * 0.08;
+    xMin -= padX; xMax += padX;
+
+    const mL = narrow ? 60 : 74, mR = narrow ? 14 : 24, mT = narrow ? 26 : 30, mB = narrow ? 40 : 46;
+    const groundPx = h - mB;
+    const availW = w - mL - mR, availH = groundPx - mT;
+    const scale = Math.min(availW / (xMax - xMin), availH / (yTop * 1.18));
+    // centre horizontally
+    const usedW = (xMax - xMin) * scale;
+    const offX = mL + (availW - usedW) / 2;
+    const X = (xm) => offX + (xm - xMin) * scale;
+    const Y = (ym) => groundPx - ym * scale;
+
+    // sky gradient
+    const sky = ctx.createLinearGradient(0, 0, 0, groundPx);
+    sky.addColorStop(0, "#dcefff"); sky.addColorStop(1, "#f3f9ff");
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, w, groundPx);
+
+    // grid
+    const gy = ticks(0, yTop * 1.18, narrow ? 4 : 6);
+    ctx.lineWidth = 1;
+    ctx.font = fs - 1 + "px 'Segoe UI', sans-serif";
+    ctx.fillStyle = "#607d8b";
+    gy.list.forEach(v => {
+      const yy = Y(v);
+      if (yy < mT - 10) return;
+      ctx.strokeStyle = "#d6e4ef";
+      ctx.beginPath(); ctx.moveTo(mL - 6, yy); ctx.lineTo(w - 6, yy); ctx.stroke();
+      ctx.fillStyle = "#546e7a"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      ctx.fillText(tickLabel(v, gy.step), mL - 9, yy);
+    });
+    const gx = ticks(xMin, xMax, narrow ? 4 : 7);
+    gx.list.forEach(v => {
+      const xx = X(v);
+      if (xx < mL - 6 || xx > w - 4) return;
+      ctx.strokeStyle = "#e1ebf3";
+      ctx.beginPath(); ctx.moveTo(xx, mT - 12); ctx.lineTo(xx, groundPx); ctx.stroke();
+      ctx.fillStyle = "#546e7a"; ctx.textAlign = "center"; ctx.textBaseline = "top";
+      ctx.fillText(tickLabel(v, gx.step), xx, groundPx + 6);
+    });
+    // axis titles
+    ctx.fillStyle = "#37474f";
+    ctx.font = fs + "px 'Segoe UI', sans-serif";
+    drawRich(ctx, "x / m", w / 2 + mL / 2, h - 6, "center", "bottom");
+    ctx.save();
+    ctx.translate(narrow ? 12 : 15, (groundPx + mT) / 2);
+    ctx.rotate(-Math.PI / 2);
+    drawRich(ctx, "y / m", 0, 0, "center", "middle");
+    ctx.restore();
+
+    // ground
+    ctx.fillStyle = "#8d6e63"; ctx.fillRect(0, groundPx, w, 10);
+    ctx.fillStyle = "#6d4c41"; ctx.fillRect(0, groundPx + 10, w, h - groundPx - 10);
+    ctx.strokeStyle = "#4e342e"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, groundPx); ctx.lineTo(w, groundPx); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.lineWidth = 1;
+    for (let xx = -10; xx < w + 10; xx += 12) {
+      ctx.beginPath(); ctx.moveTo(xx, groundPx + 10); ctx.lineTo(xx + 8, groundPx); ctx.stroke();
+    }
+
+    // cliff / platform at the release point
+    const dir = S.ux < 0 ? 1 : -1; // cliff extends opposite to the horizontal motion
+    const platW = Math.max(26, Math.min(70, scale * 2.2));
+    const x0 = X(0), y0 = Y(S.h);
+    const r = narrow ? 7 : 9; // ball radius
+    const gap = r + 3;          // cliff face is set back so the ball falls clear of it
+    if (S.h > 0.01) {
+      const face = x0 + dir * gap; // x of the cliff face
+      const pxA = dir < 0 ? Math.max(0, face - platW) : face;
+      const pxB = dir < 0 ? face : Math.min(w, face + platW);
+      ctx.fillStyle = "#a1887f";
+      ctx.fillRect(pxA, y0, pxB - pxA, groundPx - y0);
+      ctx.fillStyle = "#795548";
+      ctx.fillRect(dir < 0 ? pxB - 3 : pxA, y0, 3, groundPx - y0);
+      // thin ledge sticking out to the release point, so the ball rests on it at t = 0
+      ctx.fillStyle = "#8d6e63";
+      const lgA = dir < 0 ? face : x0 - r;
+      const lgB = dir < 0 ? x0 + r : face;
+      ctx.fillRect(lgA, y0, lgB - lgA, 4);
+      ctx.strokeStyle = "#5d4037"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(pxA, y0); ctx.lineTo(pxB, y0); ctx.stroke();
+
+      // height marker
+      const hx = dir < 0 ? Math.max(mL - 2, face - platW - 14) : Math.min(w - 6, face + platW + 14);
+      ctx.strokeStyle = "#5d4037"; ctx.fillStyle = "#5d4037"; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(hx, y0); ctx.lineTo(hx, groundPx); ctx.stroke();
+      [[hx, y0, 1], [hx, groundPx, -1]].forEach(([ax, ay, s]) => {
+        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ax - 4, ay + 7 * s); ctx.lineTo(ax + 4, ay + 7 * s); ctx.closePath(); ctx.fill();
+      });
+      ctx.font = "bold " + fs + "px 'Segoe UI', sans-serif";
+      const hLabel = "h = " + fmt(S.h, Number.isInteger(S.h) ? 0 : 1) + " m";
+      ctx.save();
+      // label sits on the outer side of the dimension line, with a light backing so it stays readable
+      ctx.translate(hx + (dir < 0 ? -7 : 7), (y0 + groundPx) / 2);
+      ctx.rotate(dir < 0 ? -Math.PI / 2 : Math.PI / 2);
+      const tw = ctx.measureText(hLabel).width;
+      ctx.fillStyle = "rgba(240,248,255,0.92)";
+      ctx.fillRect(-tw / 2 - 3, -fs - 3, tw + 6, fs + 5);
+      ctx.fillStyle = "#5d4037";
+      ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+      ctx.fillText(hLabel, 0, -1);
+      ctx.restore();
+    }
+
+    // axes indicator (+x right, +y up)
+    const ix = w - (narrow ? 58 : 70), iy = mT + (narrow ? 22 : 26);
+    arrow(ctx, ix, iy, ix + 30, iy, "#37474f", 1.6);
+    arrow(ctx, ix, iy, ix, iy - 28, "#37474f", 1.6);
+    ctx.fillStyle = "#37474f"; ctx.font = "bold " + fs + "px 'Segoe UI', sans-serif";
+    ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText("+x", ix + 33, iy);
+    ctx.textAlign = "center"; ctx.fillText("+y", ix, iy - 36);
+
+    // full predicted trajectory (faint)
+    ctx.save();
+    ctx.strokeStyle = "rgba(120,144,156,0.55)"; ctx.lineWidth = 1.5; ctx.setLineDash([4, 5]);
+    ctx.beginPath();
+    const N = 120;
+    for (let i = 0; i <= N; i++) {
+      const p = pos(Tl * i / N);
+      i === 0 ? ctx.moveTo(X(p.x), Y(p.y)) : ctx.lineTo(X(p.x), Y(p.y));
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    // strobe: positions at equal time intervals
+    if (S.strobe && Tl > 0) {
+      const dtS = niceStep(Tl, 8);
+      ctx.fillStyle = "rgba(69,90,100,0.75)";
+      ctx.font = (fs - 2) + "px 'Segoe UI', sans-serif";
+      for (let k = 1; k * dtS < Tl - 1e-9; k++) {
+        const tt = k * dtS;
+        if (tt > S.t + 1e-9) break;
+        const p = pos(tt);
+        ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), 3, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // trail up to current time
+    ctx.strokeStyle = "#d84315"; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    const M = Math.max(2, Math.round(100 * (Tl > 0 ? S.t / Tl : 0)));
+    for (let i = 0; i <= M; i++) {
+      const p = pos(S.t * i / M);
+      i === 0 ? ctx.moveTo(X(p.x), Y(p.y)) : ctx.lineTo(X(p.x), Y(p.y));
+    }
+    ctx.stroke();
+
+    // release point marker
+    ctx.fillStyle = "#455a64";
+    ctx.beginPath(); ctx.arc(x0, y0, 3, 0, Math.PI * 2); ctx.fill();
+
+    // object
+    const p = pos(S.t);
+    const ox = X(p.x), oy = Y(Math.max(0, p.y));
+    const ballY = S.landed ? groundPx - r : oy;
+
+    // velocity arrows
+    if (S.arrows && Tl > 0 && !S.landed) {
+      const v = vel(S.t);
+      const vImpact = vel(Tl);
+      const vmax = Math.max(Math.abs(S.ux), Math.abs(S.uy), Math.abs(vImpact.vy), Math.abs(vImpact.vx), 1);
+      const k = (Math.min(w, h) * 0.2) / vmax; // px per m/s
+      const cy = ballY;
+      const verticalOnly = Math.abs(v.vx) < 1e-9;
+      ctx.font = "bold " + fs + "px 'Segoe UI', sans-serif";
+      if (verticalOnly) {
+        // v and v_y coincide: draw one arrow beside the object, clear of the cliff
+        if (Math.abs(v.vy) > 1e-6) {
+          const side = S.ux < 0 ? -1 : 1;
+          const ax = ox + side * (r + 12);
+          const ay0 = cy + (v.vy < 0 ? r * 0.4 : -r * 0.4);
+          arrow(ctx, ax, ay0, ax, ay0 - v.vy * k, "#2e7d32", 2.6);
+          ctx.fillStyle = "#2e7d32";
+          const ly = ay0 - v.vy * k + (v.vy < 0 ? 11 : -11);
+          drawRich(ctx, "v = v_y", ax + side * 7, ly, side > 0 ? "left" : "right", "middle");
+        }
+      } else {
+        // components (dashed), drawn from the object
+        if (Math.abs(v.vx) > 1e-6) arrow(ctx, ox, cy, ox + v.vx * k, cy, "#1565c0", 2, [5, 4]);
+        if (Math.abs(v.vy) > 1e-6) arrow(ctx, ox, cy, ox, cy - v.vy * k, "#e65100", 2, [5, 4]);
+        // resultant velocity
+        if (Math.hypot(v.vx, v.vy) > 1e-6) arrow(ctx, ox, cy, ox + v.vx * k, cy - v.vy * k, "#2e7d32", 2.6);
+        if (Math.abs(v.vx) > 1e-6) {
+          ctx.fillStyle = "#1565c0";
+          const ex = ox + v.vx * k;
+          ctx.textBaseline = "bottom";
+          drawRich(ctx, "v_x", ex + (v.vx > 0 ? 4 : -4), cy - 4, v.vx > 0 ? "left" : "right");
+        }
+        if (Math.abs(v.vy) > 1e-6) {
+          ctx.fillStyle = "#e65100";
+          const ey = cy - v.vy * k;
+          drawRich(ctx, "v_y", ox + 6, ey + (v.vy < 0 ? 12 : -4), "left", "middle");
+        }
+        if (Math.hypot(v.vx, v.vy) > 1e-6) {
+          ctx.fillStyle = "#2e7d32";
+          drawRich(ctx, "v", ox + v.vx * k + (v.vx >= 0 ? 8 : -8), cy - v.vy * k + (v.vy < 0 ? 10 : -10), v.vx >= 0 ? "left" : "right", "middle");
+        }
+      }
+    }
+
+    // ball (drawn on top)
+    ctx.beginPath(); ctx.arc(ox, ballY, r, 0, Math.PI * 2);
+    const bg = ctx.createRadialGradient(ox - r / 3, ballY - r / 3, r / 5, ox, ballY, r);
+    bg.addColorStop(0, "#ff8a65"); bg.addColorStop(1, "#c62828");
+    ctx.fillStyle = bg; ctx.fill();
+    ctx.strokeStyle = "#7f0000"; ctx.lineWidth = 1.2; ctx.stroke();
+
+    // time label
+    ctx.fillStyle = "#37474f"; ctx.font = fs + "px 'Segoe UI', sans-serif";
+    ctx.textAlign = "left"; ctx.textBaseline = "top";
+    let tag = "t = " + fmt(S.t) + " s";
+    if (S.speed !== 1) tag += "   (playback " + S.speed + "×)";
+    ctx.fillText(tag, mL, 6);
+  }
+
+  // ---------- Graph drawing ----------
+  const COL = { x: "#1565c0", y: "#e65100" };
+  function seriesFor(type) {
+    switch (type) {
+      case "st": return {
+        title: "Position–time graph", ylabel: "position / m",
+        s: [
+          { key: "x", label: "x", color: COL.x, f: (t) => pos(t).x },
+          { key: "y", label: "y", color: COL.y, f: (t) => Math.max(0, pos(t).y) }
+        ]
+      };
+      case "vt": return {
+        title: "Velocity–time graph", ylabel: "velocity / m s^−1",
+        s: [
+          { key: "vx", label: "v_x", color: COL.x, f: (t) => vel(t).vx },
+          { key: "vy", label: "v_y", color: COL.y, f: (t) => vel(t).vy }
+        ]
+      };
+      default: return {
+        title: "Acceleration–time graph", ylabel: "acceleration / m s^−2",
+        s: [
+          { key: "ax", label: "a_x", color: COL.x, f: () => 0 },
+          { key: "ay", label: "a_y", color: COL.y, f: () => -G }
+        ]
+      };
+    }
+  }
+
+  function drawGraph() {
+    const narrow = simSize.w < 480;
+    const cssW = Math.max(200, graphCanvas.parentElement.clientWidth);
+    const { w, h } = fitCanvas(graphCanvas, gctx, narrow ? Math.round(cssW * 0.85) : Math.round(cssW * 0.75));
+    const ctx = gctx;
+    const fs = cssW < 480 ? 11 : 13;
+    ctx.clearRect(0, 0, w, h);
+    const G_ = seriesFor(S.graph);
+    const Tl = T();
+    const tMax = Math.max(Tl, 0.1) * 1.06;
+
+    // value range
+    let vmin = 0, vmax = 0;
+    G_.s.forEach(se => {
+      for (let i = 0; i <= 200; i++) {
+        const v = se.f(Tl * i / 200);
+        vmin = Math.min(vmin, v); vmax = Math.max(vmax, v);
+      }
+    });
+    if (S.graph === "at") { vmin = -12; vmax = 3; }
+    const span = Math.max(vmax - vmin, 1e-6);
+    vmin -= span * 0.1; vmax += span * 0.14;
+    if (S.graph === "st") vmin = Math.min(vmin, -span * 0.04);
+
+    const mL = cssW < 480 ? 46 : 60, mR = cssW < 480 ? 16 : 26, mT = 18, mB = cssW < 480 ? 42 : 48;
+    const pw = w - mL - mR, ph = h - mT - mB;
+    const X = (t) => mL + (t / tMax) * pw;
+    const Y = (v) => mT + (1 - (v - vmin) / (vmax - vmin)) * ph;
+
+    // grid & ticks
+    const ty = ticks(vmin, vmax, cssW < 480 ? 5 : 7);
+    const tx = ticks(0, tMax, cssW < 480 ? 4 : 7);
+    ctx.font = (fs - 1) + "px 'Segoe UI', sans-serif";
+    ctx.lineWidth = 1;
+    ty.list.forEach(v => {
+      const yy = Y(v);
+      ctx.strokeStyle = "#eceff1";
+      ctx.beginPath(); ctx.moveTo(mL, yy); ctx.lineTo(w - mR, yy); ctx.stroke();
+      ctx.fillStyle = "#546e7a"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      ctx.fillText(tickLabel(v, ty.step), mL - 7, yy);
+    });
+    tx.list.forEach(v => {
+      const xx = X(v);
+      if (xx > w - mR + 1) return;
+      ctx.strokeStyle = "#eceff1";
+      ctx.beginPath(); ctx.moveTo(xx, mT); ctx.lineTo(xx, mT + ph); ctx.stroke();
+      ctx.fillStyle = "#546e7a"; ctx.textAlign = "center"; ctx.textBaseline = "top";
+      ctx.fillText(tickLabel(v, tx.step), xx, mT + ph + 6);
+    });
+
+    // frame
+    ctx.strokeStyle = "#b0bec5";
+    ctx.strokeRect(mL, mT, pw, ph);
+
+    // axes: y-axis at t = 0, x-axis at value 0
+    ctx.strokeStyle = "#263238"; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(X(0), mT); ctx.lineTo(X(0), mT + ph); ctx.stroke();
+    const yZero = Y(0);
+    ctx.beginPath(); ctx.moveTo(mL, yZero); ctx.lineTo(w - mR, yZero); ctx.stroke();
+    // arrow heads
+    ctx.fillStyle = "#263238";
+    ctx.beginPath(); ctx.moveTo(w - mR + 8, yZero); ctx.lineTo(w - mR, yZero - 4); ctx.lineTo(w - mR, yZero + 4); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(X(0), mT - 8); ctx.lineTo(X(0) - 4, mT); ctx.lineTo(X(0) + 4, mT); ctx.closePath(); ctx.fill();
+
+    // axis labels
+    ctx.fillStyle = "#263238"; ctx.font = fs + "px 'Segoe UI', sans-serif";
+    drawRich(ctx, "t / s", w - mR + 4, mT + ph + 6 + (fs + 8), "right", "top");
+    ctx.save();
+    ctx.translate(cssW < 480 ? 12 : 15, mT + ph / 2);
+    ctx.rotate(-Math.PI / 2);
+    drawRich(ctx, G_.ylabel, 0, 0, "center", "middle");
+    ctx.restore();
+
+    // landing time marker on axis
+    if (Tl > 0) {
+      ctx.save();
+      ctx.strokeStyle = "#90a4ae"; ctx.setLineDash([2, 3]);
+      ctx.beginPath(); ctx.moveTo(X(Tl), mT); ctx.lineTo(X(Tl), mT + ph); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = "#607d8b"; ctx.font = (fs - 2) + "px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+      const lbl = "landing";
+      ctx.fillText(lbl, Math.min(X(Tl), w - mR - 16), mT + 11);
+    }
+
+    // curves over the full flight (light), then up to current time (bold)
+    const drawCurve = (se, t1, width, alpha) => {
+      if (t1 <= 0) return;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = se.color; ctx.lineWidth = width;
+      ctx.beginPath();
+      const N = 240;
+      for (let i = 0; i <= N; i++) {
+        const t = t1 * i / N;
+        const xx = X(t), yy = Y(se.f(t));
+        i === 0 ? ctx.moveTo(xx, yy) : ctx.lineTo(xx, yy);
+      }
+      ctx.stroke();
+      ctx.restore();
+    };
+    G_.s.forEach(se => drawCurve(se, Tl, 1.8, 0.3));
+    G_.s.forEach(se => drawCurve(se, S.t, 3, 1));
+
+    // labels at end of curves
+    ctx.font = "bold " + (fs + 1) + "px 'Segoe UI', sans-serif";
+    const ends = G_.s.map(se => ({ se, y: Y(se.f(Tl)) }));
+    if (Math.abs(ends[0].y - ends[1].y) < fs + 4) {
+      // separate overlapping labels
+      const mid = (ends[0].y + ends[1].y) / 2;
+      const top = ends[0].y <= ends[1].y ? 0 : 1;
+      ends[top].y = mid - (fs + 8) / 2; ends[1 - top].y = mid + (fs + 8) / 2;
+    }
+    ends.forEach(({ se, y }) => {
+      ctx.fillStyle = se.color;
+      drawRich(ctx, se.label, Math.min(X(Tl) + 5, w - mR - 4), y, X(Tl) + 25 > w - mR ? "right" : "left", "middle");
+    });
+
+    // moving time marker
+    const xt = X(S.t);
+    ctx.save();
+    ctx.strokeStyle = "#455a64"; ctx.lineWidth = 1.4; ctx.setLineDash([6, 4]);
+    ctx.beginPath(); ctx.moveTo(xt, mT); ctx.lineTo(xt, mT + ph); ctx.stroke();
+    ctx.restore();
+    G_.s.forEach(se => {
+      const yy = Y(se.f(S.t));
+      ctx.beginPath(); ctx.arc(xt, yy, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#fff"; ctx.fill();
+      ctx.lineWidth = 2.5; ctx.strokeStyle = se.color; ctx.stroke();
+    });
+
+    // legend
+    const lg = $("legend");
+    lg.innerHTML = G_.s.map(se => '<span style="--c:' + se.color + '">' + se.label.replace("_", "<sub>") .replace(/^(.)<sub>(.*)$/, "$1<sub>$2</sub>") + '</span>').join("")
+      + '<span class="dash" style="--c:#455a64">current time</span>';
+    $("graphTitle").textContent = G_.title;
+  }
+
+  // ---------- Readouts ----------
+  function updateReadouts() {
+    const p = pos(S.t), v = vel(S.t);
+    $("rT").textContent = fmt(S.t);
+    $("rX").textContent = fmt(p.x);
+    $("rY").textContent = fmt(Math.max(0, p.y));
+    $("rVx").textContent = fmt(v.vx);
+    $("rVy").textContent = fmt(v.vy);
+    $("rV").textContent = fmt(Math.hypot(v.vx, v.vy));
+    const st = $("status");
+    const Tl = T();
+    if (Tl <= 0) {
+      st.textContent = "The object is already on the ground. Set an initial height h > 0, or throw it upward (u_y > 0).".replace("u_y", "uᵧ");
+      st.classList.remove("landed");
+    } else if (S.landed) {
+      const vi = vel(Tl), pi = pos(Tl);
+      st.textContent = "Landed at t = " + fmt(Tl) + " s: x = " + fmt(pi.x) + " m, v_y = ".replace("v_y", "vᵧ") + fmt(vi.vy) + " m s⁻¹, impact speed = " + fmt(Math.hypot(vi.vx, vi.vy)) + " m s⁻¹.";
+      st.classList.add("landed");
+    } else if (S.running) {
+      st.textContent = "In flight…" + (S.speed !== 1 ? " (playback " + S.speed + "× real time)" : "");
+      st.classList.remove("landed");
+    } else if (S.t > 0) {
+      st.textContent = "Paused at t = " + fmt(S.t) + " s. Press ▶ Continue to carry on.";
+      st.classList.remove("landed");
+    } else {
+      st.textContent = "Press ▶ Play to start.";
+      st.classList.remove("landed");
+    }
+  }
+
+  function updateSummary() {
+    const Tl = T();
+    const tm = Math.min(timeOfMaxHeight(), Tl);
+    const ymax = pos(tm).y;
+    const vi = vel(Tl);
+    const rows = [
+      ["Time of flight", Tl > 0 ? fmt(Tl) + " s" : "—"],
+      ["Horizontal displacement (range) x", Tl > 0 ? fmt(S.ux * Tl) + " m" : "—"],
+      ["Maximum height y" + (S.uy > 0 && tm < Tl ? " (at t = " + fmt(tm) + " s)" : ""), fmt(Math.max(ymax, 0)) + " m"],
+      ["Velocity at landing v_x , v_y", Tl > 0 ? fmt(vi.vx) + " , " + fmt(vi.vy) + " m s⁻¹" : "—"],
+      ["Impact speed", Tl > 0 ? fmt(Math.hypot(vi.vx, vi.vy)) + " m s⁻¹" : "—"],
+      ["Direction of impact velocity below horizontal", Tl > 0 ? fmt(Math.atan2(-vi.vy, Math.abs(vi.vx)) * 180 / Math.PI, 1) + "°" : "—"]
+    ];
+    $("summary").innerHTML = rows.map(r => "<tr><td>" + sub(r[0]) + "</td><td>" + r[1] + "</td></tr>").join("");
+  }
+  function sub(s) {
+    return s.replace(/([a-zA-Z])_([xy])/g, "$1<sub>$2</sub>");
+  }
+
+  function updateTimeSlider() {
+    const Tl = T();
+    const ts = $("timeSlider");
+    ts.max = String(Math.max(Tl, 0.001));
+    ts.value = String(S.t);
+    ts.disabled = Tl <= 0;
+    $("timeVal").textContent = fmt(S.t);
+    $("timeMax").textContent = fmt(Tl);
+  }
+
+  function render() {
+    drawSim();
+    drawGraph();
+    updateReadouts();
+    updatePlayButton();
+    updateTimeSlider();
+  }
+
+  // ---------- Animation loop ----------
+  let lastTs = null;
+  function loop(ts) {
+    if (S.running) {
+      if (lastTs === null) lastTs = ts;
+      const dt = Math.min(0.1, (ts - lastTs) / 1000) * S.speed;
+      lastTs = ts;
+      S.t += dt;
+      const Tl = T();
+      if (S.t >= Tl) {
+        S.t = Tl; S.running = false; S.landed = Tl > 0;
+      }
+      render();
+    } else {
+      lastTs = null;
+    }
+    requestAnimationFrame(loop);
+  }
+
+  // ---------- Controls ----------
+  const inputs = {
+    h: { num: $("hNum"), range: $("hRange"), min: 0, max: 200 },
+    ux: { num: $("uxNum"), range: $("uxRange"), min: -50, max: 50 },
+    uy: { num: $("uyNum"), range: $("uyRange"), min: -50, max: 50 }
+  };
+  function setParam(key, val, source) {
+    const inp = inputs[key];
+    if (!isFinite(val)) val = key === "h" ? 20 : key === "uy" ? 0 : 0;
+    val = Math.min(inp.max, Math.max(inp.min, val));
+    S[key] = val;
+    if (source !== "num") inp.num.value = String(val);
+    inp.range.value = String(Math.min(parseFloat(inp.range.max), Math.max(parseFloat(inp.range.min), val)));
+    resetSim(false);
+  }
+  Object.keys(inputs).forEach(key => {
+    const inp = inputs[key];
+    inp.range.addEventListener("input", () => setParam(key, parseFloat(inp.range.value), "range"));
+    inp.num.addEventListener("input", () => {
+      if (inp.num.value === "" || inp.num.value === "-") return;
+      setParam(key, parseFloat(inp.num.value), "num");
+    });
+    inp.num.addEventListener("change", () => setParam(key, parseFloat(inp.num.value), "change"));
+  });
+
+  function updatePlayButton() {
+    const b = $("playBtn");
+    if (S.running) b.textContent = "⏸ Pause";
+    else if (S.landed) b.textContent = "▶ Play again";
+    else if (S.t > 0) b.textContent = "▶ Continue";
+    else b.textContent = "▶ Play";
+    b.classList.toggle("is-running", S.running);
+    b.setAttribute("aria-label", b.textContent.replace(/[▶⏸]\s*/, ""));
+  }
+
+  function resetSim(updateBtn = true) {
+    S.t = 0; S.running = false; S.landed = false; lastTs = null;
+    updateSummary();
+    render();
+  }
+
+  function togglePlay() {
+    if (T() <= 0) { render(); return; }
+    if (S.landed) { S.t = 0; S.landed = false; }
+    S.running = !S.running;
+    lastTs = null;
+    render();
+  }
+  $("playBtn").addEventListener("click", togglePlay);
+  $("resetBtn").addEventListener("click", () => resetSim());
+
+  // Tap / click on the animation to pause or continue
+  simCanvas.addEventListener("click", togglePlay);
+
+  // Time slider: drag to any moment (pauses the animation)
+  const timeSlider = $("timeSlider");
+  timeSlider.addEventListener("input", () => {
+    const Tl = T();
+    if (Tl <= 0) return;
+    S.running = false; lastTs = null;
+    S.t = Math.min(Math.max(0, parseFloat(timeSlider.value)), Tl);
+    S.landed = S.t >= Tl - 1e-9;
+    render();
+  });
+
+  $("speedSel").addEventListener("change", (e) => { S.speed = parseFloat(e.target.value); render(); });
+  $("arrowChk").addEventListener("change", (e) => { S.arrows = e.target.checked; render(); });
+  $("strobeChk").addEventListener("change", (e) => { S.strobe = e.target.checked; render(); });
+
+  $("presets").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    setParam("h", parseFloat(b.dataset.h));
+    setParam("ux", parseFloat(b.dataset.ux));
+    setParam("uy", parseFloat(b.dataset.uy));
+  });
+
+  $("graphSeg").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    S.graph = b.dataset.g;
+    [...$("graphSeg").children].forEach(c => c.classList.toggle("active", c === b));
+    render();
+  });
+
+  window.addEventListener("resize", render);
+
+  // Optional URL parameters for sharing a setup: ?h=20&ux=0&uy=0&graph=vt&t=1.0
+  function applyURL() {
+    const q = new URLSearchParams(location.search);
+    ["h", "ux", "uy"].forEach(k => { if (q.has(k)) setParam(k, parseFloat(q.get(k))); });
+    if (q.has("graph") && ["st", "vt", "at"].includes(q.get("graph"))) {
+      S.graph = q.get("graph");
+      [...$("graphSeg").children].forEach(c => c.classList.toggle("active", c.dataset.g === S.graph));
+    }
+    if (q.has("arrows")) { S.arrows = q.get("arrows") !== "0"; $("arrowChk").checked = S.arrows; }
+    if (q.has("t")) {
+      const tt = parseFloat(q.get("t"));
+      if (isFinite(tt)) {
+        S.t = Math.min(Math.max(0, tt), T());
+        S.landed = S.t >= T() && T() > 0;
+        render();
+      }
+    }
+  }
+
+  // Expose for verification
+  window.FreeFall = { state: S, landingTime, pos, vel, G };
+
+  simSize = { w: simCanvas.parentElement.clientWidth, h: 450 };
+  resetSim();
+  applyURL();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
