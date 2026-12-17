@@ -344,7 +344,7 @@
   // Draw a value label; enlarged + recoloured while its control is being adjusted
   let canvasW = 0;
   function valueLabel(key, text, x, y, baseSize, colour, align, bg) {
-    const active = S.active === key;
+    const active = S.active === key || (key === "out" && !!S.active);
     {
       ctx.save();
       const size0 = active ? baseSize * 1.75 : baseSize;
@@ -558,7 +558,7 @@
       if (ang < 4) { lx = Ox - s * (arcR2 + (narrow ? 14 : 20)); ly = Oy + (aNormOut === down ? 1 : -1) * arcR2 * 0.55; }
       if (P.grazing) { lx = Ox - s * (R * 0.55); ly = Oy + (P.g2a ? -1 : 1) * (narrow ? 12 : 15); }
       const name = outLabel.refl ? "θ = " : "r = ";
-      plainText(name + ang.toFixed(1) + "°", lx, ly, fs, outLabel.refl ? REFL : (air.dark && P.g2a ? "#b3e5fc" : "#0d47a1"));
+      valueLabel("out", name + ang.toFixed(1) + "°", lx, ly, fs, outLabel.refl ? REFL : (air.dark && P.g2a ? "#b3e5fc" : "#0d47a1"));
     }
 
     // ---- n labels ----
