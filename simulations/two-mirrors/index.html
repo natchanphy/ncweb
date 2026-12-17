@@ -949,9 +949,11 @@
 
   function tickPlay(now) {
     if (!play.playing) return;
-    const dt = now - play.last;
-    play.last = now;
-    play.time = Math.min(play.duration, play.time + dt);
+    // The rAF timestamp can be earlier than the performance.now() taken in startPlay,
+    // so never let elapsed time run backwards.
+    const dt = Math.max(0, now - play.last);
+    play.last = Math.max(play.last, now);
+    play.time = Math.max(0, Math.min(play.duration, play.time + dt));
     if (play.time >= play.duration) {
       play.playing = false;
       play.raf = 0;
@@ -997,8 +999,8 @@
     const steps = built.steps;
     const n = steps.length;
     play.duration = playDuration(n);
-    const t = Math.min(play.time, play.duration);
-    let idx = Math.min(n - 1, Math.floor(t / STEP_MS));
+    const t = Math.max(0, Math.min(play.time, play.duration));
+    let idx = Math.max(0, Math.min(n - 1, Math.floor(t / STEP_MS)));
     let u = (t - idx * STEP_MS) / STEP_MS;
     if (t >= play.duration) { idx = n - 1; u = 1; }
     const narrow = geom.narrow;
