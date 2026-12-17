@@ -241,17 +241,72 @@
   }
 
   // ---------- Canvas helpers ----------
+  // Size of the original full diagram for a column of width colW (unchanged formulas).
+  function originalLayout(colW) {
+    const narrow = colW < 420;
+    const fullH = Math.round(narrow ? colW * 1.75 : Math.min(colW * 1.0, 780));
+    const topBand = narrow ? 24 : 30, botBand = narrow ? 6 : 10;
+    const R0 = Math.min((colW - (narrow ? 10 : 28)) / 2, (fullH - topBand - botBand) / 2);
+    return { narrow, fullH, topBand, botBand, R0 };
+  }
+  // Upward shift of O (and everything drawn around it). Corner labels ("air / outside", TIR note) stay at the top.
+  function topShift(R0, R, narrow) {
+    const origTop = R0 * (1 - 0.92 * 0.98);          // normal top below the original O, relative to topBand
+    const newTop = Math.min(R0 - R * 0.92 * 0.98,     // normal top
+                            R0 * (1 - 0.58) - (narrow ? 11 : 14) * 1.75 / 2 - 2);  // air n label top (enlarged while adjusted)
+    return Math.max(0, newTop - origTop);
+  }
+  function columnWidth() {
+    const card = canvas.parentElement.parentElement;   // .diagram-card: the full column, even if the bordered box is narrower
+    const cs = getComputedStyle(card);
+    const ws = getComputedStyle(canvas.parentElement);
+    const borders = parseFloat(ws.borderLeftWidth) + parseFloat(ws.borderRightWidth);
+    return Math.max(150, Math.round(card.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - borders));
+  }
   function fitCanvas() {
-    const w = Math.max(150, Math.round(canvas.parentElement.clientWidth));
-    const narrow = w < 420;
-    const h = Math.round(narrow ? w * 1.75 : Math.min(w * 1.0, 780));
+    const wrap = canvas.parentElement;
+    const colW = columnWidth();
+    const { narrow, fullH, topBand, botBand, R0 } = originalLayout(colW);
+    const R = R0 * 0.6;
+    const shift = topShift(R0, R, narrow);
+    const Oy = topBand + R0 - shift;
+    const fs = narrow ? 11 : 14;
+    // Half-width needed: the glass plus the original side margin, or the air n label (placed with R0), whichever is wider.
+    const sideM = Math.max(4, colW / 2 - R0);
+    ctx.save();
+    let airHalf = 0;
+    for (const t of ["outside  n = 2.50", "air  n = 1.00", "n = 2.50 (outside)", "n = 1.00 (air)"]) {
+      ctx.font = "600 " + fs + "px 'Segoe UI', sans-serif";
+      airHalf = Math.max(airHalf, ctx.measureText(t).width / 2);
+    }
+    ctx.font = "800 " + (fs * 1.75) + "px 'Segoe UI', sans-serif";
+    let airHalfHl = 0;
+    for (const t of ["outside  n = 2.50", "n = 2.50 (outside)"]) airHalfHl = Math.max(airHalfHl, ctx.measureText(t).width / 2);
+    // TIR note at the top right must not run into "air / outside" at the top left
+    ctx.font = "700 " + (narrow ? fs : fs + 1) + "px 'Segoe UI', sans-serif";
+    const tirW = ctx.measureText(narrow ? "Total internal reflection" : "Total internal reflection: no refracted ray").width;
+    ctx.font = "600 " + (fs - 1) + "px 'Segoe UI', sans-serif";
+    const cornerW = ctx.measureText("air / outside").width;
+    ctx.restore();
+    const halfNeed = Math.max(R + sideM, R0 * 0.66 + Math.max(airHalf, airHalfHl) + 8);
+    const wNeed = Math.max(2 * halfNeed, (narrow ? 4 : 10) + cornerW + 12 + tirW + (narrow ? 8 : 14) + 8);
+    const w = Math.max(150, Math.min(colW, Math.ceil(wNeed)));
+    // Height: bottom of the glass (plus the glass n label under it on narrow diagrams) plus the original bottom margin.
+    // Bottom margin like the original desktop diagram (about 10 px). The original phone canvas was 1.75× its width,
+    // which left a large empty area under the block; that leftover space is removed.
+    const botM = Math.max(10, botBand);
+    const glassLabelBelow = narrow ? fs * 1.1 + fs * 1.75 * 0.6 + 4 : 0;
+    const h = Math.min(fullH, Math.ceil(Oy + R + glassLabelBelow + botM));
+    wrap.style.width = w < colW ? w + "px" : "";
+    wrap.style.marginLeft = w < colW ? "auto" : "";
+    wrap.style.marginRight = w < colW ? "auto" : "";
     const dpr = Math.min(window.devicePixelRatio || 1, 3);
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
       canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
     }
     canvas.style.height = h + "px";
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    return { w, h, narrow };
+    return { w, h, narrow, colW };
   }
 
   // Air colour: white at n = 1, deeper blue as n rises (to 2.50)
@@ -345,7 +400,7 @@
   // ---------- Drawing ----------
   let geom = null;
   function draw() {
-    const { w, h, narrow } = fitCanvas();
+    const { w, h, narrow, colW } = fitCanvas();
     labelBoxes = [];
     canvasW = w;
     const P = physics();
@@ -353,10 +408,13 @@
 
     // Layout: flat face vertical? No: flat face horizontal (diameter), curved surface below.
     // Flat face (diameter) horizontal; air above it, semicircular glass block below it.
-    const topBand = narrow ? 24 : 30, botBand = narrow ? 6 : 10;
-    const R = Math.min((w - (narrow ? 10 : 28)) / 2, (h - topBand - botBand) / 2);
-    const Ox = w / 2, Oy = topBand + R;
-    geom = { Ox, Oy, R, w, h };
+    // R0 (original full size) comes from the full column width, so shrinking the bordered box does not shrink the glass.
+    const { topBand, botBand, R0 } = originalLayout(colW);
+    const R = R0 * 0.6;  // glass block drawn at 0.6x of the original size
+    // O is moved up (see topShift): with O at the old height there was a large empty band above the shorter rays/normal.
+    const shift = topShift(R0, R, narrow);
+    const Ox = w / 2, Oy = topBand + R0 - shift;
+    geom = { Ox, Oy, R, R0, w, h };
 
     const air = airColour(S.na);
     ctx.clearRect(0, 0, w, h);
@@ -455,6 +513,36 @@
     }
     let ilx = Ox + Math.cos(iLabAng) * iLabDist, ily = Oy + Math.sin(iLabAng) * iLabDist;
     if (P.i < 4) { ilx = Ox + s * (arcR + (narrow ? 14 : 20)); ily = Oy + (P.g2a ? 1 : -1) * (arcR * 0.55); }
+    // Narrow + smaller block, air → glass: keep the i label off the incident ray and above the flat face.
+    if (narrow && !P.g2a && !P.tir && P.i >= 4) {
+      const txt = "i = " + P.i.toFixed(1) + "°";
+      ctx.save();
+      const sz = S.active === "i" ? fs * 1.75 : fs;
+      ctx.font = (S.active === "i" ? "800 " : "600 ") + sz + "px 'Segoe UI', sans-serif";
+      const hw = ctx.measureText(txt).width / 2 + 5, hh = sz * 1.15 / 2 + 3;
+      ctx.restore();
+      // unit direction from O back along the incident ray, and the perpendicular pointing away from the normal
+      const ux = -dirIn.x, uy = -dirIn.y;
+      let px = -uy, py = ux;
+      if (px > 0) { px = -px; py = -py; }          // incident ray is on the left: outward = further left
+      const hits = (cx, cy) => {
+        // segment O→handle vs label rectangle (Liang–Barsky)
+        const x0 = cx - hw, x1 = cx + hw, y0 = cy - hh, y1 = cy + hh;
+        let t0 = 0, t1 = 1;
+        const dx = Ix - Ox, dy = Iy - Oy;
+        const clip = (p, q) => { if (p === 0) return q >= 0; const t = q / p; if (p < 0) { if (t > t1) return false; if (t > t0) t0 = t; } else { if (t < t0) return false; if (t < t1) t1 = t; } return true; };
+        return clip(-dx, Ox - x0) && clip(dx, x1 - Ox) && clip(-dy, Oy - y0) && clip(dy, y1 - Oy);
+      };
+      const ok = (cx, cy) => !hits(cx, cy) && cy + hh <= Oy - 2 && cx - hw >= 2 && cy - hh >= 2;
+      if (!ok(ilx, ily)) {
+        let best = null;
+        for (let k = 2; k <= 90 && !best; k += 2) {
+          const cands = [[ilx + px * k, ily + py * k], [ilx, ily - k], [ilx - k, ily], [ilx - k, ily - k * 0.5]];
+          for (const c of cands) if (ok(c[0], c[1])) { best = c; break; }
+        }
+        if (best) { ilx = best[0]; ily = best[1]; }
+      }
+    }
     valueLabel("i", "i = " + P.i.toFixed(1) + "°", ilx, ily, fs, "#b71c1c");
 
     if (outLabel) {
@@ -478,9 +566,12 @@
     const nGlassPos = { x: Ox + R * 0.55, y: Oy + R * 0.62 };
     // air n label: upper-left area; lower when the air-to-glass incident ray passes there (large i)
     const naLow = !P.g2a && P.i > 50;
-    const nAirPos = { x: Ox + (P.g2a ? -1 : 1) * R * 0.66, y: Oy - R * (naLow ? 0.16 : 0.58) };
+    // Air label keeps its original place in the air region (based on the original size R0), clear of the rays.
+    const nAirPos = { x: Ox + (P.g2a ? -1 : 1) * R0 * 0.66, y: Oy - R0 * (naLow ? 0.16 : 0.58) };
     // keep air label inside canvas
-    valueLabel("ng", "glass  n = " + S.ng.toFixed(2), Ox + (P.g2a ? 1 : -1) * R * 0.42, Oy + R * 0.80, fs, "#0d47a1");
+    // On a narrow diagram the smaller glass is too small for the glass n label: put it just under the curved surface.
+    if (narrow) valueLabel("ng", "glass  n = " + S.ng.toFixed(2), Ox, Oy + R + fs * 1.1, fs, "#0d47a1");
+    else valueLabel("ng", "glass  n = " + S.ng.toFixed(2), Ox + (P.g2a ? 1 : -1) * R * 0.42, Oy + R * 0.80, fs, "#0d47a1");
     valueLabel("na", (narrow ? "" : (S.na > 1.0001 ? "outside  " : "air  ")) + "n = " + S.na.toFixed(2) + (narrow ? (S.na > 1.0001 ? " (outside)" : " (air)") : ""), nAirPos.x, Math.max(nAirPos.y, fs), fs, air.dark ? "#ffffff" : "#37474f");
 
     // medium names near the top corners
@@ -650,7 +741,7 @@
     const P = physics();
     const inMedium = P.g2a ? y >= geom.Oy - 2 : y <= geom.Oy + 2;
     const nearHandle = Math.hypot(x - geom.handle.x, y - geom.handle.y) < 28;
-    if (!nearHandle && !(inMedium && Math.hypot(x - geom.Ox, y - geom.Oy) < geom.R * 1.05 && (P.g2a || Math.hypot(x - geom.Ox, y - geom.Oy) < geom.R * 3))) return;
+    if (!nearHandle && !(inMedium && Math.hypot(x - geom.Ox, y - geom.Oy) < geom.R0 * 1.05 && (P.g2a || Math.hypot(x - geom.Ox, y - geom.Oy) < geom.R0 * 3))) return;
     if (!nearHandle && !inMedium) return;
     dragging = true; canvas.setPointerCapture(e.pointerId);
     setActive("i");
