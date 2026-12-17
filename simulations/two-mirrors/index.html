@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Physics: Images in Two Inclined Mirrors</title>
+<style>
+  :root { --blue: #1565c0; --orange: #e65100; --green: #2e7d32; --ink: #333; --hl: #d500f9; }
+  * { box-sizing: border-box; }
+  html, body { overflow-x: hidden; }
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #f0f2f5;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 20px; margin: 0; color: var(--ink);
+  }
+  h1 { color: #333; margin: 0 0 5px; text-align: center; }
+  p.subtitle { color: #666; margin: 0 0 16px; font-size: 0.9em; text-align: center; }
+  .main-container { display: flex; flex-direction: column; width: 100%; max-width: 1240px; gap: 18px; }
+  .card { background: #fff; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); padding: 15px; }
+  .card h2 { margin: 0 0 10px; font-size: 1.1em; color: #333; }
+  .stage { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; align-items: start; }
+  .diagram-card { min-width: 0; }
+  .canvas-wrapper {
+    position: relative; overflow: hidden; border: 1px solid #ddd; border-radius: 8px;
+    width: 100%; background: #fafbfd; touch-action: none; cursor: default;
+  }
+  canvas { display: block; width: 100%; height: auto; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.85em; margin-top: 8px; color: #444; }
+  .legend span::before {
+    content: ""; display: inline-block; width: 24px; height: 3px; margin-right: 6px;
+    vertical-align: middle; background: var(--c);
+  }
+  .legend span.dash::before {
+    background: repeating-linear-gradient(90deg, var(--c) 0 5px, transparent 5px 9px);
+  }
+  .tap-hint { font-size: 0.82em; color: #777; margin-top: 4px; }
+  .readouts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+  .ro {
+    background: #f8f9fa; border: 1px solid #e9ecef; border-radius: 6px;
+    padding: 5px 4px; text-align: center; font-size: 0.85em; color: #555;
+  }
+  .ro b { display: block; font-size: 1.15em; color: #222; font-variant-numeric: tabular-nums; }
+  .status.warn { color: #b71c1c; font-weight: 600; }
+  .status { margin-top: 8px; font-size: 0.92em; color: #444; min-height: 1.3em; line-height: 1.4; }
+  .adjust { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 10px; }
+  .control-group { display: flex; flex-direction: column; gap: 5px; }
+  label { font-weight: 600; color: #555; font-size: 0.92em; }
+  .label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .num-wrap { display: flex; align-items: center; gap: 4px; white-space: nowrap; color: #007bff; font-weight: 600; }
+  input[type="number"] {
+    width: 78px; padding: 4px 6px; font-size: 15px; border: 1px solid #bbb; border-radius: 5px;
+    color: #007bff; font-weight: 600; text-align: right;
+  }
+  input[type="range"] { width: 100%; margin: 2px 0; accent-color: #007bff; height: 32px; touch-action: pan-y; }
+  .hint { color: #888; font-size: 0.8em; line-height: 1.3; }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; }
+  .presets button {
+    border: 1px solid #b0bec5; background: #f5f7fa; color: #333;
+    border-radius: 14px; padding: 4px 11px; font-size: 0.85em; cursor: pointer; touch-action: manipulation;
+  }
+  .presets button:hover { background: #e3eaf3; }
+  button.reset {
+    border: none; background: #dc3545; color: #fff; font-weight: bold;
+    border-radius: 5px; padding: 9px 16px; cursor: pointer; min-height: 42px; touch-action: manipulation;
+  }
+  .convention {
+    background: #fff8e1; border: 1px solid #ffe082; border-radius: 10px;
+    padding: 10px 16px; font-size: 0.92em; line-height: 1.5;
+  }
+  .convention strong { color: #5d4037; }
+  .convention ul { margin: 4px 0 0 18px; padding: 0; }
+  .info { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .eq { font-family: 'Cambria Math', 'Times New Roman', serif; font-size: 1.05em; line-height: 1.8; }
+  .small { font-size: 0.82em; color: #777; }
+  table.summary { width: 100%; border-collapse: collapse; font-size: 0.93em; }
+  table.summary td { padding: 5px 6px; border-bottom: 1px solid #eee; }
+  table.summary td:last-child { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  @media (max-width: 1000px) { .stage { grid-template-columns: minmax(0, 1fr) 280px; gap: 12px; } }
+  @media (max-width: 900px) { .info { grid-template-columns: 1fr; } }
+  @media (max-width: 700px) {
+    body { padding: 10px 6px; }
+    h1 { font-size: 1.25em; }
+    p.subtitle { font-size: 0.8em; margin-bottom: 10px; }
+    .main-container { gap: 12px; }
+    /* Phone: diagram full width, controls below it, so labels have room */
+    .stage { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .adjust { position: static; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; align-items: end; }
+    .adjust h2 { grid-column: 1 / -1; }
+    .card { padding: 7px; border-radius: 10px; }
+    .card h2 { font-size: 0.98em; margin-bottom: 6px; }
+    .adjust { gap: 10px; }
+    .adjust label { font-size: 0.86em; line-height: 1.2; }
+    .adjust .label-row { flex-direction: row; align-items: center; gap: 6px; }
+    .adjust .num-wrap { justify-content: flex-end; font-size: 0.85em; }
+    .adjust input[type="number"] { width: 70px; min-height: 38px; font-size: 16px; padding: 3px 4px; }
+    .adjust input[type="range"] { height: 40px; }
+    .adjust .hint { display: none; }
+    .presets button { font-size: 0.76em; padding: 4px 8px; min-height: 36px; border-radius: 18px; }
+    .readouts { grid-template-columns: 1fr 1fr; gap: 4px; }
+    .ro { font-size: 0.74em; padding: 3px 2px; }
+    .ro b { font-size: 1.05em; }
+    .status { font-size: 0.8em; }
+    .legend { font-size: 0.72em; gap: 4px 10px; }
+    .tap-hint { font-size: 0.72em; }
+    .convention { font-size: 0.8em; padding: 8px 10px; }
+    button.reset { grid-column: 1 / -1; width: 100%; font-size: 0.9em; }
+  }
+
+  .playbar { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .playbar button { border: none; border-radius: 5px; padding: 8px 14px; font-weight: bold; cursor: pointer; min-height: 40px; touch-action: manipulation; color: #fff; }
+  #playBtn { background: #1565c0; }
+  #pauseBtn { background: #546e7a; }
+  #playProgress { flex: 1 1 140px; min-width: 120px; height: 36px; }
+  .playnote { margin-top: 4px; font-size: 0.86em; color: #37474f; min-height: 1.2em; }
+</style>
+</head>
+<body>
+  <h1>Images in Two Inclined Mirrors</h1>
+  <p class="subtitle">Object between two plane mirrors · multiple reflections · ray to the observer</p>
+  <div class="main-container">
+    <div class="convention">
+      <strong>What you can change:</strong>
+      <ul>
+        <li>Mirror angle <i>θ</i> — angle between the two mirrors (intersection fixed at the centre).</li>
+        <li>Eye — drag the eye point on the diagram to move it. It stays in the open sector in front of the mirrors.</li>
+        <li>Look at — click an image point (or the object, for a direct view) to choose what the eye looks at.</li>
+      </ul>
+    </div>
+    <div class="stage">
+      <div class="card diagram-card">
+        <h2 id="diagramTitle">Two plane mirrors</h2>
+        <div class="canvas-wrapper" id="wrap">
+          <canvas id="cv" width="800" height="640"></canvas>
+        </div>
+        <div class="legend" id="legend">
+          <span style="--c:#c62828">object (point)</span>
+          <span style="--c:#1565c0">images (points)</span>
+          <span style="--c:#e53935">real ray</span>
+          <span class="dash" style="--c:#8e24aa">virtual ray</span>
+          <span style="--c:#f9a825">eye (point)</span>
+          <span class="dash" style="--c:#607d8b">mirror line extended</span>
+        </div>
+        <p class="tap-hint">Drag the eye point to move it (touch or mouse). Click an image to make the eye look at it; click the object to look at it directly.</p>
+        <div class="readouts">
+          <div class="ro">mirror angle<br><b id="rTheta">60.0°</b></div>
+          <div class="ro">images<br><b id="rN">5</b></div>
+          <div class="ro">view<br><b id="rView">—</b></div>
+        </div>
+        <div class="status" id="status"></div>
+        <div class="playbar">
+          <button type="button" id="playBtn">Play</button>
+          <button type="button" id="pauseBtn">Pause</button>
+          <input type="range" id="playProgress" min="0" max="1000" value="0" aria-label="Construction progress">
+        </div>
+        <div class="playnote" id="playNote"></div>
+      </div>
+      <div class="card adjust">
+        <h2>Adjust</h2>
+        <div class="control-group">
+          <div class="label-row">
+            <label for="thetaRange">Mirror angle <i>θ</i></label>
+            <span class="num-wrap"><input type="number" id="thetaNum" min="30" max="150" step="1" value="60"> °</span>
+          </div>
+          <input type="range" id="thetaRange" min="30" max="150" step="1" value="60">
+          <div class="hint">Range 30°–150°. Default 60°.</div>
+        </div>
+        <div class="control-group">
+          <label>θ presets</label>
+          <div class="presets" id="presets">
+            <button type="button" data-th="90">90°</button>
+            <button type="button" data-th="60">60°</button>
+            <button type="button" data-th="45">45°</button>
+            <button type="button" data-th="120">120°</button>
+            <button type="button" data-th="72">72°</button>
+          </div>
+        </div>
+        <button type="button" class="reset" id="resetBtn">Reset</button>
+      </div>
+    </div>
+    <div class="card info">
+      <div>
+        <h2>Number of images</h2>
+        <div class="eq">
+          If 360° / <i>θ</i> is an integer <i>n</i>,<br>
+          number of images = <i>n</i> − 1.<br>
+          Otherwise,<br>
+          number of images = floor(360° / <i>θ</i>).
+        </div>
+        <p class="small">Images lie on a circle centred at the intersection, at the same distance from the intersection as the object. Coincident constructions are drawn once. Object and images are points.</p>
+      </div>
+      <div>
+        <h2>This setup</h2>
+        <table class="summary" id="summary"></table>
+      </div>
+    </div>
+  </div>
+<script>
+(function () {
+  const DEG = Math.PI / 180;
+  const RAD = 180 / Math.PI;
+  const $ = (id) => document.getElementById(id);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const wrapPi = (a) => {
+    while (a > Math.PI) a -= 2 * Math.PI;
+    while (a < -Math.PI) a += 2 * Math.PI;
+    return a;
+  };
+  const angDiff = (a, b) => wrapPi(a - b);
+  const norm360 = (a) => { let x = a % 360; if (x < 0) x += 360; return x; };
+
+  const S = { theta: 60, eyeAng: 18, eyeR: 0.62, active: null, sel: null };  // sel: null = auto, "direct", or image seq key e.g. "LR"
+  const LIMITS = { theta: [30, 150] };
+  const OBJ_R = 0.42;
+  const EYE_MARGIN = 4;
+  const EYE_R_MIN = 0.28;
+  const EYE_R_MAX = 0.92;
+
+  const cv = $("cv");
+  const ctx = cv.getContext("2d");
+  const wrap = $("wrap");
+
+  function eyeLimits(theta) {
+    const max = theta / 2 - EYE_MARGIN;
+    return [-max, max];
+  }
+  function expectedImageCount(theta) {
+    const q = 360 / theta;
+    if (Math.abs(q - Math.round(q)) < 1e-9) return Math.round(q) - 1;
+    return Math.floor(q);
+  }
+  function mirrorAngles(theta) {
+    const half = theta / 2;
+    return { bis: 90, left: 90 + half, right: 90 - half };
+  }
+  function reflectPolar(r, angDeg, psiDeg) {
+    return { r: r, ang: 2 * psiDeg - angDeg };
+  }
+  function polarToXY(r, angDeg) {
+    const a = angDeg * DEG;
+    return { x: r * Math.cos(a), y: r * Math.sin(a) };
+  }
+  function xyToPolar(x, y) {
+    return { r: Math.hypot(x, y), ang: Math.atan2(y, x) * RAD };
+  }
+  function reflectXY(p, psiDeg) {
+    const pol = xyToPolar(p.x, p.y);
+    const q = reflectPolar(pol.r, pol.ang, psiDeg);
+    return polarToXY(q.r, q.ang);
+  }
+  function inOpenSector(angDeg, theta) {
+    const m = mirrorAngles(theta);
+    const a = norm360(angDeg), lo = norm360(m.right), hi = norm360(m.left);
+    if (lo <= hi) return a > lo + 1e-9 && a < hi - 1e-9;
+    return a > lo + 1e-9 || a < hi - 1e-9;
+  }
+  function behindBoth(angDeg, theta) { return !inOpenSector(angDeg, theta); }
+
+  function buildImages(theta, objAng, objR) {
+    const m = mirrorAngles(theta);
+    const target = expectedImageCount(theta);
+    const images = [];
+    const objXY = polarToXY(objR, objAng);
+    let frontier = [{ r: objR, ang: objAng, seq: [] }];
+    const mirrors = [{ id: "L", psi: m.left }, { id: "R", psi: m.right }];
+    // Keep generating until a reflection lands back on the object, so a coincident
+    // image records both mirror sequences (for example LRL and RLR).
+    for (let depth = 0; depth < 16 && frontier.length; depth++) {
+      const next = [];
+      for (const node of frontier) {
+        for (const mir of mirrors) {
+          if (node.seq.length && node.seq[node.seq.length - 1] === mir.id) continue;
+          const ref = reflectPolar(node.r, node.ang, mir.psi);
+          const xy = polarToXY(ref.r, ref.ang);
+          const seq = node.seq.concat(mir.id);
+          if (Math.hypot(xy.x - objXY.x, xy.y - objXY.y) < objR * 0.02) continue;
+          const dup = images.find(u => Math.hypot(u.x - xy.x, u.y - xy.y) < objR * 0.02);
+          if (dup) {
+            if (seq.length === dup.seq.length && seq.join("") !== dup.seq.join("") &&
+                !dup.alts.some(a => a.join("") === seq.join(""))) {
+              dup.alts.push(seq);
+            }
+            continue;
+          }
+          images.push({ r: ref.r, ang: ref.ang, seq: seq, alts: [], x: xy.x, y: xy.y });
+          next.push({ r: ref.r, ang: ref.ang, seq: seq });
+        }
+      }
+      frontier = next;
+    }
+    images.sort((a, b) => a.seq.length - b.seq.length || a.ang - b.ang);
+    images.forEach((im, i) => { im.label = "I" + (i + 1); im.index = i + 1; });
+    return images.slice(0, target);
+  }
+
+  function hitMirror(p0, p1, psiDeg, L) {
+    const a = psiDeg * DEG;
+    const dx = Math.cos(a), dy = Math.sin(a);
+    const ex = p1.x - p0.x, ey = p1.y - p0.y;
+    const D = dx * ey - ex * dy;
+    if (Math.abs(D) < 1e-12) return null;
+    const u = (p0.x * dy - p0.y * dx) / D;
+    const t = (p0.x * ey - p0.y * ex) / D;
+    if (u < 1e-6 || u > 1 - 1e-6) return null;
+    if (t < 1e-6 || t > L + 1e-6) return null;
+    return { t: t, u: u, x: t * dx, y: t * dy };
+  }
+
+  function segmentClear(a, b, theta, L) {
+    const m = mirrorAngles(theta);
+    if (hitMirror(a, b, m.left, L)) return false;
+    if (hitMirror(a, b, m.right, L)) return false;
+    return true;
+  }
+
+  function reflectDir(d, psiDeg) {
+    const a = psiDeg * DEG;
+    const ux = Math.cos(a), uy = Math.sin(a);
+    const dot = d.x * ux + d.y * uy;
+    return { x: 2 * dot * ux - d.x, y: 2 * dot * uy - d.y };
+  }
+
+  function rayMirrorHit(p, d, psiDeg, L) {
+    const a = psiDeg * DEG;
+    const dx = Math.cos(a), dy = Math.sin(a);
+    const denom = d.y * dx - d.x * dy;
+    if (Math.abs(denom) < 1e-12) return null;
+    const s = (p.x * dy - p.y * dx) / denom;
+    const t = (p.x * d.y - p.y * d.x) / (dx * d.y - dy * d.x);
+    if (s <= 1e-7) return null;
+    if (t <= 1e-6 || t > L + 1e-6) return null;
+    return { s: s, t: t, x: p.x + s * d.x, y: p.y + s * d.y };
+  }
+
+  // Trace backward from the eye toward the image. The last reflection is where
+  // the line from the eye to the image meets the last mirror of this sequence.
+  function pathForSeq(obj, eye, image, seq, theta, L) {
+    const m = mirrorAngles(theta);
+    const psi = { L: m.left, R: m.right };
+    if (!seq.length) return null;
+    const last = seq[seq.length - 1];
+    const hit = hitMirror(eye, { x: image.x, y: image.y }, psi[last], L);
+    if (!hit) return null;
+    const hitsRev = [{ x: hit.x, y: hit.y }];
+    let d = reflectDir({ x: hit.x - eye.x, y: hit.y - eye.y }, psi[last]);
+    let cur = { x: hit.x, y: hit.y };
+    for (let i = seq.length - 2; i >= 0; i--) {
+      const expect = seq[i];
+      let best = null;
+      for (const id of ["L", "R"]) {
+        const h = rayMirrorHit(cur, d, psi[id], L);
+        if (h && (!best || h.s < best.s)) best = { id: id, s: h.s, x: h.x, y: h.y };
+      }
+      if (!best || best.id !== expect) return null;
+      cur = { x: best.x, y: best.y };
+      hitsRev.push(cur);
+      d = reflectDir(d, psi[expect]);
+    }
+    const wx = obj.x - cur.x, wy = obj.y - cur.y;
+    const span = Math.hypot(d.x, d.y);
+    if (span < 1e-12) return null;
+    const dist = Math.abs(d.x * wy - d.y * wx) / span;
+    const dot = d.x * wx + d.y * wy;
+    if (dist > 1e-4 * L || dot <= 0) return null;
+    const objDist = Math.hypot(wx, wy);
+    for (const id of ["L", "R"]) {
+      const h = rayMirrorHit(cur, d, psi[id], L);
+      if (h && h.s * span < objDist - 1e-6) return null;
+    }
+    const hits = hitsRev.reverse();
+    return {
+      solid: [{ x: obj.x, y: obj.y }].concat(hits).concat([{ x: eye.x, y: eye.y }]),
+      dashed: [{ x: hits[hits.length - 1].x, y: hits[hits.length - 1].y }, { x: image.x, y: image.y }],
+      image: image,
+      seq: seq
+    };
+  }
+
+  function pathViaImage(obj, eye, image, theta, L) {
+    const seqs = [image.seq].concat(image.alts || []);
+    for (const seq of seqs) {
+      const p = pathForSeq(obj, eye, image, seq, theta, L);
+      if (p) return p;
+    }
+    return null;
+  }
+
+  function pathDirect(obj, eye, theta, L) {
+    if (!segmentClear(obj, eye, theta, L)) return null;
+    const mid = { x: (obj.x + eye.x) / 2, y: (obj.y + eye.y) / 2 };
+    const mp = xyToPolar(mid.x, mid.y);
+    if (mp.r > 1e-6 && behindBoth(mp.ang, theta)) return null;
+    return { solid: [obj, eye], dashed: [], image: null, direct: true };
+  }
+
+  function pathLength(pts) {
+    let s = 0;
+    for (let i = 1; i < pts.length; i++) s += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+    return s;
+  }
+
+  const seqKey = (im) => im.seq.join("");
+  function mirrorName(id) { return id === "L" ? "M1" : "M2"; }
+
+  // Default selection (nothing clicked yet, or after reset): a visible one-bounce image,
+  // preferring the mirror on the eye's side; else any visible image; else direct.
+  function autoSelect(obj, eye, images, theta, L) {
+    const vis = images.filter(im => pathViaImage(obj, eye, im, theta, L));
+    const one = vis.filter(im => im.seq.length === 1);
+    const pool = one.length ? one : vis;
+    if (pool.length) {
+      const preferL = xyToPolar(eye.x, eye.y).ang >= 90;
+      const side = pool.find(im => (im.seq[0] === "L") === preferL);
+      return seqKey(side || pool[0]);
+    }
+    if (pathDirect(obj, eye, theta, L)) return "direct";
+    return images.length ? seqKey(images[0]) : "direct";
+  }
+
+  // Path for the selected target. Never substitutes a different image.
+  function pathForSelection(obj, eye, images, theta, L) {
+    if (S.sel === null) S.sel = autoSelect(obj, eye, images, theta, L);
+    if (S.sel === "direct") {
+      const dp = pathDirect(obj, eye, theta, L);
+      if (dp) return Object.assign({}, dp, { selLabel: "object (direct)", visible: true,
+        rule: "Looking directly at the object: straight ray from the object to the eye" });
+      return { solid: [], dashed: [], image: null, direct: true, selLabel: "object (direct)", visible: false,
+        rule: "The object cannot be seen directly from this eye position (a mirror blocks the line of sight). Move the eye, or click an image." };
+    }
+    const im = images.find(x => seqKey(x) === S.sel);
+    if (!im) {
+      return { solid: [], dashed: [], image: null, selLabel: "—", visible: false, missing: true,
+        rule: "The selected image is not formed at this mirror angle. Click another image." };
+    }
+    const p = pathViaImage(obj, eye, im, theta, L);
+    if (p) return Object.assign({}, p, { selLabel: im.label, visible: true,
+      rule: "Looking at " + im.label + ": ray from the object, reflected at " + (p.seq || im.seq).map(mirrorName).join(" then ") + ", to the eye" });
+    return { solid: [], dashed: [], image: im, selLabel: im.label, visible: false,
+      rule: im.label + " cannot be seen from this eye position. Move the eye, or click another image." };
+  }
+
+  let geom = null;
+  let drag = null;
+
+  function fitCanvas() {
+    const cssW = wrap.clientWidth || 800;
+    const narrow = cssW < 520;
+    const cssH = narrow ? Math.round(cssW * 1.05) : Math.round(Math.min(640, cssW * 0.78));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round(cssW * dpr);
+    cv.height = Math.round(cssH * dpr);
+    cv.style.width = cssW + "px";
+    cv.style.height = cssH + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { w: cssW, h: cssH, narrow: narrow };
+  }
+
+  function toScreen(p, G) { return { x: G.Ox + p.x, y: G.Oy - p.y }; }
+  function toMath(sx, sy, G) { return { x: sx - G.Ox, y: G.Oy - sy }; }
+
+  function arrowHead(x, y, ang, size, colour) {
+    ctx.save();
+    ctx.fillStyle = colour;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x - size * Math.cos(ang - 0.35), y - size * Math.sin(ang - 0.35));
+    ctx.lineTo(x - size * Math.cos(ang + 0.35), y - size * Math.sin(ang + 0.35));
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function draw() {
+    const fit = fitCanvas();
+    const w = fit.w, h = fit.h, narrow = fit.narrow;
+    const fs = narrow ? 11 : 14;
+    const pad = narrow ? 16 : 28;
+    const L = Math.min(w, h) / 2 - pad;
+    const Ox = w / 2, Oy = h / 2;
+    geom = { Ox: Ox, Oy: Oy, L: L, w: w, h: h, narrow: narrow };
+
+    const theta = S.theta;
+    const m = mirrorAngles(theta);
+    const lim = eyeLimits(theta);
+    S.eyeAng = clamp(S.eyeAng, lim[0], lim[1]);
+    S.eyeR = clamp(S.eyeR, EYE_R_MIN, EYE_R_MAX);
+
+    const objAng = m.bis;
+    const grid = narrow ? 22 : 32;
+    const objDist = OBJ_R * L + 2 * grid;
+    const obj = polarToXY(objDist, objAng);
+    const eyeAngAbs = m.bis + S.eyeAng;
+    const eye = polarToXY(S.eyeR * L, eyeAngAbs);
+    const images = buildImages(theta, objAng, objDist);
+    const path = pathForSelection(obj, eye, images, theta, L);
+
+    let thetaLabel = null, objectScreen = null, eyeScreenForLabel = null;
+    const imageLabels = [];
+    geom.obj = obj; geom.eye = eye; geom.images = images; geom.path = path;
+    geom.left = m.left; geom.right = m.right; geom.theta = theta;
+
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, w, h);
+
+    // Very light background grid, aligned so lines pass through the centre O
+    {
+      const g = narrow ? 22 : 32;
+      ctx.save();
+      ctx.strokeStyle = "rgba(96, 125, 139, 0.13)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = Ox % g; x <= w; x += g) { const xx = Math.round(x) + 0.5; ctx.moveTo(xx, 0); ctx.lineTo(xx, h); }
+      for (let y = Oy % g; y <= h; y += g) { const yy = Math.round(y) + 0.5; ctx.moveTo(0, yy); ctx.lineTo(w, yy); }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(Ox, Oy);
+    const steps = 48;
+    for (let i = 0; i <= steps; i++) {
+      const a = m.right + (m.left - m.right) * (i / steps);
+      const p = toScreen(polarToXY(L * 0.98, a), geom);
+      ctx.lineTo(p.x, p.y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = "rgba(227, 242, 253, 0.55)";
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.setLineDash([4, 5]);
+    ctx.strokeStyle = "rgba(21,101,192,0.25)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(Ox, Oy, objDist, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // Dotted continuations of each mirror line: through the centre to the far side,
+    // and beyond the outer end of the solid mirror, clipped to the work area.
+    function edgeDist(dx, dy) {
+      const mg = 4;
+      let tt = Infinity;
+      if (dx > 1e-9) tt = Math.min(tt, (w - mg - Ox) / dx);
+      if (dx < -1e-9) tt = Math.min(tt, (mg - Ox) / dx);
+      if (dy > 1e-9) tt = Math.min(tt, (h - mg - Oy) / dy);
+      if (dy < -1e-9) tt = Math.min(tt, (mg - Oy) / dy);
+      return tt;
+    }
+    function dotted(a, b) {
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+    ctx.save();
+    ctx.strokeStyle = "#607d8b";
+    ctx.lineWidth = narrow ? 1.4 : 1.8;
+    ctx.setLineDash(narrow ? [3, 5] : [4, 6]);
+    for (const psi of [m.left, m.right]) {
+      const ux = Math.cos(psi * DEG), uy = -Math.sin(psi * DEG); // screen direction outward along the mirror
+      const far = edgeDist(-ux, -uy);
+      dotted({ x: Ox, y: Oy }, { x: Ox - ux * far, y: Oy - uy * far });
+      const outer = edgeDist(ux, uy);
+      if (outer > L + 6) dotted({ x: Ox + ux * L, y: Oy + uy * L }, { x: Ox + ux * outer, y: Oy + uy * outer });
+    }
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    function drawMirror(psi, label) {
+      const end = toScreen(polarToXY(L, psi), geom);
+      const o = toScreen({ x: 0, y: 0 }, geom);
+      ctx.save();
+      ctx.strokeStyle = "#37474f";
+      ctx.lineWidth = narrow ? 3 : 4;
+      ctx.lineCap = "butt";   // plain line starting exactly at the centre
+      ctx.beginPath();
+      ctx.moveTo(o.x, o.y);
+      ctx.lineTo(end.x, end.y);
+      ctx.stroke();
+      // Back-side normal (pointing out of the open sector), used only to place the M1/M2 label
+      let nx = Math.cos((psi + 90) * DEG), ny = Math.sin((psi + 90) * DEG);
+      const bisP = polarToXY(1, m.bis);
+      if (nx * bisP.x + ny * bisP.y > 0) { nx = -nx; ny = -ny; }
+      const lp = toScreen(polarToXY(L * 0.88, psi), geom);
+      const nS = { x: nx, y: -ny };
+      ctx.fillStyle = "#37474f";
+      ctx.font = "600 " + fs + "px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, lp.x + nS.x * 14, lp.y + nS.y * 14);
+      ctx.restore();
+    }
+    drawMirror(m.left, "M1");
+    drawMirror(m.right, "M2");
+
+    ctx.save();
+    const arcR = narrow ? 28 : 40;
+    ctx.strokeStyle = S.active === "theta" ? "#d500f9" : "#1565c0";
+    ctx.lineWidth = S.active === "theta" ? 2.5 : 1.5;
+    ctx.beginPath();
+    const pStart = toScreen(polarToXY(arcR, m.right), geom);
+    ctx.moveTo(pStart.x, pStart.y);
+    for (let i = 1; i <= 40; i++) {
+      const a = m.right + (m.left - m.right) * (i / 40);
+      const pp = toScreen(polarToXY(arcR, a), geom);
+      ctx.lineTo(pp.x, pp.y);
+    }
+    ctx.stroke();
+    const tSize = S.active === "theta" ? fs * 1.55 : fs;
+    const tLabel = "θ = " + theta.toFixed(0) + "°";
+    thetaLabel = { text: tLabel, size: tSize, active: S.active === "theta", arcR: arcR };
+    ctx.restore();
+
+    for (let i = 0; i < images.length; i++) {
+      const im = images[i];
+      const p = toScreen(im, geom);
+      const selected = S.sel === seqKey(im);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, narrow ? 4 : 5, 0, Math.PI * 2);
+      ctx.fillStyle = selected ? "#8e24aa" : "#1565c0";
+      ctx.fill();
+      if (selected) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, narrow ? 9 : 11, 0, Math.PI * 2);
+        ctx.strokeStyle = "#8e24aa";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      imageLabels.push({ im: im, p: p, selected: selected, r: (selected ? (narrow ? 9 : 11) : (narrow ? 4 : 5)) });
+      ctx.restore();
+    }
+
+    if (path && path.dashed && path.dashed.length >= 2) {
+      ctx.save();
+      ctx.setLineDash([7, 6]);
+      ctx.strokeStyle = "#8e24aa";
+      ctx.lineWidth = narrow ? 1.6 : 2;
+      ctx.beginPath();
+      const s0 = toScreen(path.dashed[0], geom);
+      ctx.moveTo(s0.x, s0.y);
+      for (let i = 1; i < path.dashed.length; i++) {
+        const s = toScreen(path.dashed[i], geom);
+        ctx.lineTo(s.x, s.y);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+    if (path && path.image) {
+      ctx.save();
+      ctx.setLineDash([3, 5]);
+      ctx.strokeStyle = "rgba(142,36,170,0.4)";
+      ctx.lineWidth = 1.2;
+      const a = toScreen(eye, geom), b = toScreen(path.image, geom);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
+    if (path && path.solid && path.solid.length >= 2) {
+      ctx.save();
+      ctx.strokeStyle = "#e53935";
+      ctx.lineWidth = narrow ? 2 : 2.5;
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      const s0 = toScreen(path.solid[0], geom);
+      ctx.moveTo(s0.x, s0.y);
+      for (let i = 1; i < path.solid.length; i++) {
+        const s = toScreen(path.solid[i], geom);
+        ctx.lineTo(s.x, s.y);
+      }
+      ctx.stroke();
+      for (let i = 1; i < path.solid.length; i++) {
+        const a = toScreen(path.solid[i - 1], geom);
+        const b = toScreen(path.solid[i], geom);
+        const ang = Math.atan2(b.y - a.y, b.x - a.x);
+        arrowHead(a.x + (b.x - a.x) * 0.62, a.y + (b.y - a.y) * 0.62, ang, narrow ? 8 : 10, "#e53935");
+      }
+      for (let i = 1; i < path.solid.length - 1; i++) {
+        const bp = toScreen(path.solid[i], geom);
+        ctx.beginPath();
+        ctx.arc(bp.x, bp.y, narrow ? 3.5 : 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = "#fff";
+        ctx.fill();
+        ctx.strokeStyle = "#e53935";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Object as a point
+    {
+      const p = toScreen(obj, geom);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, narrow ? 4.5 : 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#c62828";
+      ctx.fill();
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      if (S.sel === "direct") {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, narrow ? 9 : 11, 0, Math.PI * 2);
+        ctx.strokeStyle = "#8e24aa";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#b71c1c";
+      ctx.font = "700 " + (narrow ? 11 : 13) + "px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      objectScreen = p;
+      ctx.restore();
+    }
+
+    // Eye as a point (draggable)
+    {
+      const p = toScreen(eye, geom);
+      const R = narrow ? 6 : 7;
+      geom.eyeScreen = p;
+      geom.eyeHitR = R + 14;
+      ctx.save();
+      if (drag) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, R + 8, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(213,0,249,0.15)";
+        ctx.fill();
+      }
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, R, 0, Math.PI * 2);
+      ctx.fillStyle = "#f9a825";
+      ctx.fill();
+      ctx.strokeStyle = drag ? "#d500f9" : "#e65100";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      eyeScreenForLabel = { p: p, R: R };
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.fillStyle = "#222";
+    ctx.beginPath();
+    ctx.arc(Ox, Oy, narrow ? 2.5 : 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+
+    if (play.shown) drawConstruction();
+
+    // ---------- Label placement: every label tries positions around its anchor and
+    // takes the first that does not overlap another label, a marker, or a mirror line.
+    {
+      const boxes = [];
+      const hitsBox = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+      const obstacles = [];
+      const addCircle = (p, r) => obstacles.push({ x: p.x - r, y: p.y - r, w: 2 * r, h: 2 * r });
+      addCircle({ x: Ox, y: Oy }, narrow ? 4 : 5);
+      if (objectScreen) addCircle(objectScreen, narrow ? 6 : 7);
+      if (eyeScreenForLabel) addCircle(eyeScreenForLabel.p, eyeScreenForLabel.R + 2);
+      for (const il of imageLabels) addCircle(il.p, il.r + 1);
+      if (path && path.solid) for (let i = 1; i < path.solid.length - 1; i++) addCircle(toScreen(path.solid[i], geom), narrow ? 5 : 6);
+      const mirrorSegs = [m.left, m.right].map(psi => [toScreen({ x: 0, y: 0 }, geom), toScreen(polarToXY(L, psi), geom)]);
+      const segHitsBox = (s, b) => {
+        // Liang-Barsky clip of segment against box (expanded by 1)
+        const bb = { x: b.x - 1, y: b.y - 1, w: b.w + 2, h: b.h + 2 };
+        let t0 = 0, t1 = 1;
+        const dx = s[1].x - s[0].x, dy = s[1].y - s[0].y;
+        const clip = (pp, qq) => { if (pp === 0) return qq >= 0; const r = qq / pp; if (pp < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; } return true; };
+        return clip(-dx, s[0].x - bb.x) && clip(dx, bb.x + bb.w - s[0].x) && clip(-dy, s[0].y - bb.y) && clip(dy, bb.y + bb.h - s[0].y);
+      };
+      function score(b) {
+        let s = 0;
+        for (const o of boxes) if (hitsBox(b, o)) s += 100;
+        for (const o of obstacles) if (hitsBox(b, o)) s += 40;
+        for (const sg of mirrorSegs) if (segHitsBox(sg, b)) s += 30;
+        if (b.x < 2 || b.y < 2 || b.x + b.w > w - 2 || b.y + b.h > h - 2) s += 200;
+        return s;
+      }
+      // candidates: offsets of the label centre from the anchor
+      function place(text, anchor, size, weight, colour, cands, activeBox) {
+        ctx.save();
+        ctx.font = weight + " " + size + "px 'Segoe UI', sans-serif";
+        const tw = ctx.measureText(text).width, th = size * 1.15;
+        let best = null, bestS = Infinity;
+        for (const c of cands) {
+          const cxp = anchor.x + c[0], cyp = anchor.y + c[1];
+          const b = { x: cxp - tw / 2 - 2, y: cyp - th / 2 - 1, w: tw + 4, h: th + 2, cx: cxp, cy: cyp };
+          const s = score(b);
+          if (s < bestS) { bestS = s; best = b; }
+          if (s === 0) break;
+        }
+        if (activeBox) {
+          ctx.fillStyle = "rgba(255,255,255,0.9)";
+          ctx.fillRect(best.x, best.y, best.w, best.h);
+          ctx.lineWidth = 2; ctx.strokeStyle = "#d500f9";
+          ctx.strokeRect(best.x, best.y, best.w, best.h);
+        } else if (bestS > 0) {
+          ctx.fillStyle = "rgba(255,255,255,0.8)";
+          ctx.fillRect(best.x, best.y, best.w, best.h);
+        } else {
+          ctx.fillStyle = "rgba(255,255,255,0.65)";
+          ctx.fillRect(best.x, best.y, best.w, best.h);
+        }
+        ctx.fillStyle = colour;
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(text, best.cx, best.cy);
+        ctx.restore();
+        boxes.push(best);
+        return bestS;
+      }
+      const ring = (d, dirs) => dirs.map(a => [d * Math.cos(a * DEG), -d * Math.sin(a * DEG)]);
+      const D8 = [90, 60, 120, 30, 150, 0, 180, -45, -135, -90];
+
+      // θ label: inside the angle above O, else below O, else sideways
+      if (thetaLabel) {
+        const d1 = thetaLabel.arcR + (narrow ? 12 : 16);
+        const cands = ring(d1, [90]).concat([[0, thetaLabel.arcR * 0.55 + 12]], ring(d1 + 8, [90, 75, 105]), [[0, 18], [0, 26], [-26, 12], [26, 12]]);
+        place(thetaLabel.text, { x: Ox, y: Oy }, thetaLabel.size, thetaLabel.active ? "800" : "600",
+          thetaLabel.active ? "#d500f9" : "#1565c0", cands, thetaLabel.active);
+      }
+      // Object label
+      if (objectScreen) {
+        const d = narrow ? 15 : 18;
+        place("Object", objectScreen, narrow ? 11 : 13, "700", "#b71c1c", ring(d, D8).concat(ring(d + 8, D8)), false);
+      }
+      // Eye label
+      if (eyeScreenForLabel) {
+        const R = eyeScreenForLabel.R;
+        const act = S.active === "eye" || drag;
+        const txt = "Eye";
+        place(txt, eyeScreenForLabel.p, narrow ? 11 : 13, act ? "800" : "700", act ? "#d500f9" : "#f57f17",
+          ring(R + 10, [-90, -60, -120, -30, -150, 0, 180, 90, 60, 120]).concat(ring(R + 20, [-90, -50, -130, 90])), act);
+      }
+      // Image labels
+      for (const il of imageLabels) {
+        // outward from O by default
+        const ang = Math.atan2(-(il.p.y - Oy), il.p.x - Ox) * RAD;
+        const dirs = [ang, ang + 30, ang - 30, ang + 60, ang - 60, ang + 90, ang - 90, ang + 180];
+        place(il.im.label, il.p, narrow ? 10 : 12, "700", il.selected ? "#6a1b9a" : "#0d47a1",
+          ring(il.r + 8, dirs).concat(ring(il.r + 15, dirs)), false);
+      }
+      // O label: below the vertex
+      place("O", { x: Ox, y: Oy }, narrow ? 10 : 12, "600", "#333", [[8, 11], [0, 13], [-9, 11], [12, 0], [-12, 0], [0, -13]], false);
+      geom.labelBoxes = boxes;
+    }
+
+    updateText(images, path, theta);
+  }
+
+  function updateText(images, path, theta) {
+    $("rTheta").textContent = theta.toFixed(1) + "°";
+    $("rN").textContent = String(images.length);
+    let view = path && path.selLabel ? path.selLabel : "—";
+    if (path && path.visible === false) view = "not visible";
+    $("rView").textContent = view;
+    $("status").className = (path && path.visible === false) ? "status warn" : "status";
+    const q = 360 / theta;
+    const integer = Math.abs(q - Math.round(q)) < 1e-9;
+    const expect = expectedImageCount(theta);
+    let status = "";
+    if (path && path.rule) status = path.rule.replace(/\.\s*$/, "") + ". ";
+    status += integer
+      ? ("360°/θ = " + Math.round(q) + " (integer) → images = " + Math.round(q) + " − 1 = " + expect + ".")
+      : ("360°/θ = " + q.toFixed(2) + " → images = floor(360°/θ) = " + expect + ".");
+    $("status").textContent = status;
+    const lim = eyeLimits(theta);
+    const rows = [
+      ["Mirror angle θ", theta.toFixed(1) + "°"],
+      ["360° / θ", q.toFixed(3) + (integer ? " (integer)" : "")],
+      ["Expected images", String(expect)],
+      ["Drawn images", String(images.length)],
+      ["Looking at", path && path.selLabel ? path.selLabel : "—"],
+      ["Visible from this eye position", path && path.visible ? "yes" : "no"],
+      ["View", view]
+    ];
+    $("summary").innerHTML = rows.map(function (r) {
+      return "<tr><td>" + r[0] + "</td><td>" + r[1] + "</td></tr>";
+    }).join("");
+  }
+
+
+  const STEP_MS = 2000;
+  const play = { shown: false, playing: false, time: 0, duration: 0, key: null, last: 0, raf: 0 };
+
+  function constructionSteps(images, obj) {
+    if (!S.sel || S.sel === "direct") return null;
+    const im = images.find(x => seqKey(x) === S.sel);
+    if (!im) return null;
+    const seq = im.seq;
+    const steps = [];
+    let prev = { x: obj.x, y: obj.y, label: "Object", isObj: true };
+    for (let i = 0; i < seq.length; i++) {
+      const prefix = seq.slice(0, i + 1).join("");
+      const next = images.find(u => seqKey(u) === prefix || (u.alts || []).some(a => a.join("") === prefix));
+      if (!next) return null;
+      steps.push({
+        src: prev,
+        dst: { x: next.x, y: next.y, label: next.label, isObj: false },
+        mir: seq[i],
+        mirror: mirrorName(seq[i])
+      });
+      prev = steps[steps.length - 1].dst;
+    }
+    return { image: im, steps: steps };
+  }
+
+  function playDuration(n) { return Math.max(1, n) * STEP_MS; }
+
+  function playFinished() {
+    return play.shown && play.duration > 0 && play.time >= play.duration - 1;
+  }
+
+  function syncPlayBar() {
+    const bar = $("playProgress");
+    const frac = play.duration ? play.time / play.duration : 0;
+    bar.value = String(Math.round(frac * 1000));
+    const btn = $("pauseBtn");
+    if (playFinished()) {
+      btn.textContent = "OK";
+      btn.disabled = false;
+    } else {
+      btn.textContent = "Pause";
+      btn.disabled = !play.playing;
+    }
+  }
+
+  function stopPlayLoop() {
+    if (play.raf) cancelAnimationFrame(play.raf);
+    play.raf = 0;
+    play.playing = false;
+  }
+
+  function clearPlay() {
+    stopPlayLoop();
+    play.shown = false;
+    play.time = 0;
+    play.duration = 0;
+    play.key = null;
+    const note = $("playNote");
+    if (note) note.textContent = "";
+    syncPlayBar();
+  }
+
+  function tickPlay(now) {
+    if (!play.playing) return;
+    const dt = now - play.last;
+    play.last = now;
+    play.time = Math.min(play.duration, play.time + dt);
+    if (play.time >= play.duration) {
+      play.playing = false;
+      play.raf = 0;
+      render();
+      return;
+    }
+    render();
+    play.raf = requestAnimationFrame(tickPlay);
+  }
+
+  function startPlay() {
+    if (!geom) return;
+    const built = constructionSteps(geom.images, geom.obj);
+    if (!built) {
+      $("playNote").textContent = "Click an image first, then press Play to show how it is drawn.";
+      return;
+    }
+    play.key = S.sel;
+    play.duration = playDuration(built.steps.length);
+    if (!play.shown || play.time >= play.duration - 1) play.time = 0;
+    play.shown = true;
+    play.playing = true;
+    play.last = performance.now();
+    if (play.raf) cancelAnimationFrame(play.raf);
+    play.raf = requestAnimationFrame(tickPlay);
+    render();
+  }
+
+  function pausePlay() {
+    if (playFinished()) {
+      clearPlay();
+      render();
+      return;
+    }
+    if (!play.shown) return;
+    stopPlayLoop();
+    render();
+  }
+
+  function drawConstruction() {
+    const built = constructionSteps(geom.images, geom.obj);
+    if (!built || !built.steps.length) return;
+    const steps = built.steps;
+    const n = steps.length;
+    play.duration = playDuration(n);
+    const t = Math.min(play.time, play.duration);
+    let idx = Math.min(n - 1, Math.floor(t / STEP_MS));
+    let u = (t - idx * STEP_MS) / STEP_MS;
+    if (t >= play.duration) { idx = n - 1; u = 1; }
+    const narrow = geom.narrow;
+    const m = mirrorAngles(geom.theta);
+
+    function halo(pt, colour) {
+      const p = toScreen(pt, geom);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, narrow ? 12 : 15, 0, Math.PI * 2);
+      ctx.strokeStyle = colour;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.restore();
+    }
+    function highlightMirror(id) {
+      const psi = id === "L" ? m.left : m.right;
+      const Ox = geom.Ox, Oy = geom.Oy, w = geom.w, h = geom.h, L = geom.L;
+      const a = toScreen({ x: 0, y: 0 }, geom);
+      const b = toScreen(polarToXY(L, psi), geom);
+      ctx.save();
+      ctx.strokeStyle = "#ff6f00";
+      ctx.lineWidth = narrow ? 7 : 8;
+      ctx.globalAlpha = 0.85;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+      const ux = Math.cos(psi * DEG), uy = -Math.sin(psi * DEG);
+      function edgeDist(dx, dy) {
+        const mg = 4;
+        let tt = Infinity;
+        if (dx > 1e-9) tt = Math.min(tt, (w - mg - Ox) / dx);
+        if (dx < -1e-9) tt = Math.min(tt, (mg - Ox) / dx);
+        if (dy > 1e-9) tt = Math.min(tt, (h - mg - Oy) / dy);
+        if (dy < -1e-9) tt = Math.min(tt, (mg - Oy) / dy);
+        return tt;
+      }
+      ctx.setLineDash(narrow ? [5, 5] : [7, 6]);
+      ctx.lineWidth = narrow ? 3.2 : 4;
+      const far = edgeDist(-ux, -uy);
+      ctx.beginPath();
+      ctx.moveTo(Ox, Oy);
+      ctx.lineTo(Ox - ux * far, Oy - uy * far);
+      ctx.stroke();
+      const outer = edgeDist(ux, uy);
+      if (outer > L + 6) {
+        ctx.beginPath();
+        ctx.moveTo(Ox + ux * L, Oy + uy * L);
+        ctx.lineTo(Ox + ux * outer, Oy + uy * outer);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    function tick(ax, ay, bx, by, at) {
+      const mx = ax + (bx - ax) * at;
+      const my = ay + (by - ay) * at;
+      const dx = bx - ax, dy = by - ay;
+      const len = Math.hypot(dx, dy) || 1;
+      const px = -dy / len, py = dx / len;
+      const h = narrow ? 6 : 8;
+      ctx.beginPath();
+      ctx.moveTo(mx - px * h, my - py * h);
+      ctx.lineTo(mx + px * h, my + py * h);
+      ctx.stroke();
+    }
+    function dashedConstruction(src, dst, prog) {
+      if (prog <= 0) return;
+      const a = toScreen(src, geom);
+      const b = toScreen(dst, geom);
+      const ex = a.x + (b.x - a.x) * prog;
+      const ey = a.y + (b.y - a.y) * prog;
+      ctx.save();
+      ctx.setLineDash([7, 5]);
+      ctx.strokeStyle = "#00838f";
+      ctx.lineWidth = narrow ? 2 : 2.4;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      if (prog >= 0.999) {
+        ctx.strokeStyle = "#006064";
+        ctx.lineWidth = 2;
+        tick(a.x, a.y, b.x, b.y, 0.25);
+        tick(a.x, a.y, b.x, b.y, 0.75);
+      }
+      ctx.restore();
+    }
+
+    for (let i = 0; i <= idx; i++) {
+      const st = steps[i];
+      const current = i === idx;
+      if (current) highlightMirror(st.mir);
+      halo(st.src, current ? "#ff6f00" : "rgba(255,111,0,0.35)");
+      halo(st.dst, current ? "#ff6f00" : "rgba(255,111,0,0.35)");
+      const prog = current ? Math.max(0, (u - 0.35) / 0.65) : 1;
+      dashedConstruction(st.src, st.dst, Math.min(1, prog));
+    }
+
+    const st = steps[idx];
+    const srcName = st.src.isObj ? "object" : st.src.label;
+    $("playNote").textContent = "Step " + (idx + 1) + "/" + n + ": " + srcName + " reflected in " + st.mirror + " gives " + st.dst.label + ". Dashed line: object distance = image distance.";
+    syncPlayBar();
+  }
+
+  function render() { draw(); }
+
+  function syncThetaInputs(skip) {
+    const rg = $("thetaRange"), nm = $("thetaNum");
+    if (skip !== rg) rg.value = S.theta;
+    if (skip !== nm) nm.value = (+S.theta).toFixed(1);
+  }
+  function setTheta(v, skip) {
+    if (!isFinite(v)) return;
+    S.theta = clamp(Math.round(v * 10) / 10, LIMITS.theta[0], LIMITS.theta[1]);
+    clearPlay();
+    const lim = eyeLimits(S.theta);
+    S.eyeAng = clamp(S.eyeAng, lim[0], lim[1]);
+    syncThetaInputs(skip);
+    render();
+  }
+  // Keep the eye inside the open sector in front of the mirrors (used after the mirror angle changes)
+  function clampEyeToSector() {
+    const lim = eyeLimits(S.theta);
+    S.eyeAng = clamp(S.eyeAng, lim[0], lim[1]);
+  }
+
+  function setActive(k) { if (S.active !== k) { S.active = k; draw(); } }
+
+  $("thetaRange").addEventListener("input", function () { setActive("theta"); setTheta(parseFloat($("thetaRange").value), $("thetaRange")); });
+  $("thetaRange").addEventListener("pointerdown", function () { setActive("theta"); });
+  $("thetaRange").addEventListener("blur", function () { setActive(null); });
+  $("thetaNum").addEventListener("focus", function () { setActive("theta"); $("thetaNum").select(); });
+  $("thetaNum").addEventListener("input", function () {
+    setActive("theta");
+    const v = parseFloat($("thetaNum").value);
+    if (isFinite(v) && v >= LIMITS.theta[0] && v <= LIMITS.theta[1]) setTheta(v, $("thetaNum"));
+  });
+  $("thetaNum").addEventListener("change", function () { const v = parseFloat($("thetaNum").value); setTheta(isFinite(v) ? v : S.theta); });
+  $("thetaNum").addEventListener("blur", function () { $("thetaNum").value = S.theta.toFixed(1); setActive(null); });
+
+  function endActive() {
+    const ae = document.activeElement;
+    if (ae && ae.type === "number") return;
+    setActive(null);
+  }
+  ["thetaRange"].forEach(function (id) {
+    $(id).addEventListener("pointerup", endActive);
+    $(id).addEventListener("change", endActive);
+  });
+
+  $("presets").addEventListener("click", function (e) {
+    const btn = e.target.closest("button[data-th]");
+    if (!btn) return;
+    setActive("theta");
+    setTheta(parseFloat(btn.getAttribute("data-th")));
+    setTimeout(function () { setActive(null); }, 400);
+  });
+  $("resetBtn").addEventListener("click", function () {
+    S.theta = 60; S.eyeAng = 18; S.eyeR = 0.62; S.active = null; S.sel = null;
+    clearPlay();
+    syncThetaInputs(); render();
+  });
+  $("playBtn").addEventListener("click", startPlay);
+  $("pauseBtn").addEventListener("click", pausePlay);
+  $("playProgress").addEventListener("input", function () {
+    if (!geom) return;
+    const built = constructionSteps(geom.images, geom.obj);
+    if (!built) return;
+    stopPlayLoop();
+    play.shown = true;
+    play.key = S.sel;
+    play.duration = playDuration(built.steps.length);
+    play.time = (+$("playProgress").value / 1000) * play.duration;
+    render();
+  });
+
+  function eventToLocal(e) {
+    const rect = cv.getBoundingClientRect();
+    const clientX = e.clientX != null ? e.clientX : (e.touches && e.touches[0] ? e.touches[0].clientX : 0);
+    const clientY = e.clientY != null ? e.clientY : (e.touches && e.touches[0] ? e.touches[0].clientY : 0);
+    return { x: clientX - rect.left, y: clientY - rect.top };
+  }
+  function placeEyeFromScreen(sx, sy) {
+    if (!geom) return;
+    const mm = toMath(sx, sy, geom);
+    const pol = xyToPolar(mm.x, mm.y);
+    if (pol.r < 1e-6) return;
+    let off = angDiff(pol.ang * DEG, 90 * DEG) * RAD;
+    const lim = eyeLimits(S.theta);
+    off = clamp(off, lim[0], lim[1]);
+    S.eyeAng = Math.round(off * 10) / 10;
+    S.eyeR = clamp(pol.r / geom.L, EYE_R_MIN, EYE_R_MAX);
+    render();
+  }
+  function hitEye(sx, sy) {
+    if (!geom || !geom.eyeScreen) return false;
+    return Math.hypot(sx - geom.eyeScreen.x, sy - geom.eyeScreen.y) <= geom.eyeHitR;
+  }
+  function hitTarget(sx, sy) {
+    if (!geom) return null;
+    const tol = geom.narrow ? 16 : 14;
+    let best = null, bd = Infinity;
+    for (const im of geom.images || []) {
+      const p = toScreen(im, geom);
+      const dd = Math.hypot(sx - p.x, sy - p.y);
+      if (dd <= tol && dd < bd) { bd = dd; best = { kind: "image", key: seqKey(im) }; }
+    }
+    if (geom.obj) {
+      const p = toScreen(geom.obj, geom);
+      const dd = Math.hypot(sx - p.x, sy - p.y);
+      if (dd <= tol && dd < bd) { bd = dd; best = { kind: "object", key: "direct" }; }
+    }
+    return best;
+  }
+  wrap.addEventListener("pointerdown", function (e) {
+    const p = eventToLocal(e);
+    if (hitEye(p.x, p.y)) {
+      drag = { kind: "eye", moved: false };
+      wrap.setPointerCapture(e.pointerId);
+      e.preventDefault();
+      return;
+    }
+    drag = { kind: "tap", x: p.x, y: p.y, target: hitTarget(p.x, p.y) };
+  });
+  wrap.addEventListener("pointermove", function (e) {
+    const p = eventToLocal(e);
+    if (!drag) {
+      wrap.style.cursor = hitEye(p.x, p.y) ? "grab" : (hitTarget(p.x, p.y) ? "pointer" : "default");
+      return;
+    }
+    if (drag.kind === "eye") {
+      drag.moved = true;
+      placeEyeFromScreen(p.x, p.y);
+      wrap.style.cursor = "grabbing";
+      e.preventDefault();
+    }
+  });
+  function endDrag(e) {
+    if (!drag) return;
+    if (drag.kind === "tap" && drag.target) {
+      const p = eventToLocal(e);
+      if (Math.hypot(p.x - drag.x, p.y - drag.y) < 12) { S.sel = drag.target.key; clearPlay(); render(); }
+    }
+    drag = null;
+    wrap.style.cursor = "default";
+  }
+  wrap.addEventListener("pointerup", endDrag);
+  wrap.addEventListener("pointercancel", function () { drag = null; wrap.style.cursor = "default"; });
+
+  window.__TM = {
+    setTheta: function (v) { S.active = null; setTheta(v); },
+    setEye: function (ang, r) {
+      S.active = null;
+      if (r != null) S.eyeR = clamp(r, EYE_R_MIN, EYE_R_MAX);
+      S.eyeAng = ang; clampEyeToSector(); render();
+    },
+    select: function (key) { S.sel = key; render(); },
+    screenOf: function (key) {
+      if (key === "direct") return toScreen(geom.obj, geom);
+      const im = geom.images.find(x => seqKey(x) === key);
+      return im ? toScreen(im, geom) : null;
+    },
+    images: function () { return geom.images.map(im => ({ key: seqKey(im), label: im.label, visible: !!pathViaImage(geom.obj, geom.eye, im, geom.theta, geom.L) })); },
+    canvasRect: function () { const r = cv.getBoundingClientRect(); return { left: r.left, top: r.top }; },
+    get: function () {
+      return {
+        theta: S.theta, eyeAng: S.eyeAng, eyeR: S.eyeR, active: S.active, sel: S.sel,
+        visible: geom && geom.path ? geom.path.visible : null,
+        nImages: geom && geom.images ? geom.images.length : null,
+        view: geom && geom.path ? (geom.path.direct ? "direct" : (geom.path.image && geom.path.image.label)) : null,
+        hasSolid: !!(geom && geom.path && geom.path.solid && geom.path.solid.length >= 2)
+      };
+    },
+    audit: function () {
+      const res = [];
+      const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+      for (const th of [30, 45, 60, 70, 90, 120, 150]) {
+        setTheta(th);
+        const lim = eyeLimits(th);
+        for (const f of [0, 0.08, 0.25, 0.5, 0.75, 0.92, 1]) {
+          for (const rr of [0.3, 0.62, 0.9]) {
+            S.eyeR = rr;
+            setEyeAng(lim[0] + (lim[1] - lim[0]) * f);
+            const bs = geom.labelBoxes || [];
+            let ov = 0;
+            for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) if (hit(bs[i], bs[j])) ov++;
+            let clip = 0;
+            for (const b of bs) if (b.x < 0 || b.y < 0 || b.x + b.w > geom.w || b.y + b.h > geom.h) clip++;
+            res.push({ th: th, eye: S.eyeAng, r: rr, labels: bs.length, overlapPairs: ov, clipped: clip, n: geom.images.length, solid: geom.path.solid.length });
+          }
+        }
+      }
+      S.theta = 60; S.eyeAng = 18; S.eyeR = 0.62; S.sel = null; syncThetaInputs(); render();
+      const bad = res.filter(x => x.overlapPairs || x.clipped || x.solid < 2);
+      return { canvas: { w: geom.w, h: geom.h }, cases: res.length, bad: bad };
+    },
+    centre: function () { return { Ox: geom.Ox, Oy: geom.Oy, w: geom.w, h: geom.h }; },
+    render: render
+  };
+
+  syncThetaInputs();
+  render();
+  window.addEventListener("resize", function () { render(); });
+})();
+
+</script>
+</body>
+</html>
