@@ -49,7 +49,7 @@
   .control-group { display: flex; flex-direction: column; gap: 6px; }
   label { font-weight: 600; color: #555; font-size: 0.92em; }
   .label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .num-wrap { display: flex; align-items: center; gap: 4px; color: #007bff; font-weight: 600; }
+  .num-wrap { display: flex; align-items: center; gap: 4px; white-space: nowrap; color: #007bff; font-weight: 600; }
   input[type="number"] {
     width: 78px;
     padding: 4px 6px;
@@ -252,6 +252,15 @@
     </div>
 
     <div class="control-group">
+      <div class="label-row">
+        <label for="htNum">Target height above ground</label>
+        <span class="num-wrap"><input type="number" id="htNum" min="0" max="200" step="0.5" value="0"> m</span>
+      </div>
+      <input type="range" id="htRange" min="0" max="100" step="0.5" value="0">
+      <span class="hint">Height of the level where the motion ends (default 0 m = the ground). E.g. a table top or a floor below a window.</span>
+    </div>
+
+    <div class="control-group">
       <label>Presets</label>
       <div class="presets" id="presets">
         <button data-h="20" data-ux="0" data-uy="0">Drop from rest</button>
@@ -282,6 +291,7 @@
       <li><b>Horizontally, the direction of the launch to the right is positive</b> (+<i>x</i>). There is no horizontal force, so <i>a</i><sub>x</sub> = 0 and <i>v</i><sub>x</sub> is constant.</li>
       <li>The origin is on the ground, directly below the release point, so the initial position is <i>x</i> = 0, <i>y</i> = <i>h</i>.</li>
       <li>If <i>u</i><sub>y</sub> is negative, the object is thrown downward; if <i>u</i><sub>y</sub> = 0, it is released from rest or projected horizontally.</li>
+      <li><b>Target height:</b> the motion ends when the object reaches the target level <b>while moving downward</b>. If it is thrown upward and passes a target level above the starting point on the way up, it carries on and stops when it comes back down to that level. If the highest point is exactly at the target level, it stops there.</li>
     </ul>
   </div>
 
@@ -305,7 +315,7 @@
       <div class="readouts">
         <div class="ro">time<br><i>t</i> / s<b id="rT">0.00</b></div>
         <div class="ro">position<br><i>x</i> / m<b id="rX">0.00</b></div>
-        <div class="ro">position<br><i>y</i> / m<b id="rY">20.00</b></div>
+        <div class="ro">height above ground<br><i>y</i> / m<b id="rY">20.00</b></div>
         <div class="ro vx">velocity<br><i>v</i><sub>x</sub> / m s<sup>−1</sup><b id="rVx">10.00</b></div>
         <div class="ro vy">velocity<br><i>v</i><sub>y</sub> / m s<sup>−1</sup><b id="rVy">0.00</b></div>
         <div class="ro">speed<br><i>v</i> / m s<sup>−1</sup><b id="rV">10.00</b></div>
@@ -324,7 +334,7 @@
       </div>
       <div class="canvas-wrapper" style="background:#fff;"><canvas id="graphCanvas" width="600" height="450"></canvas></div>
       <div class="legend" id="legend"></div>
-      <div class="graph-note">The dashed vertical line marks the current time of the animation.</div>
+      <div class="graph-note" id="graphNote"></div>
     </div>
   </div>
 
@@ -344,7 +354,7 @@
     <div class="card">
       <h2>Predicted results</h2>
       <table class="summary" id="summary"></table>
-      <div class="small" style="margin-top:6px;">Calculated from the equations; values at landing are taken just before impact.</div>
+      <div class="small" style="margin-top:6px;">Calculated from the equations; values at the target level are taken just before the object reaches it.</div>
     </div>
   </div>
 
@@ -357,7 +367,7 @@
 
   // ---------- State ----------
   const S = {
-    h: 20, ux: 0, uy: 0,
+    h: 20, ux: 0, uy: 0, ht: 0,
     t: 0, running: false, landed: false,
     speed: 1, arrows: true, strobe: true,
     graph: "st"
@@ -370,12 +380,25 @@
   // ---------- Physics ----------
   const pos = (t) => ({ x: S.ux * t, y: S.h + S.uy * t - 0.5 * G * t * t });
   const vel = (t) => ({ vx: S.ux, vy: S.uy - G * t });
+  // Why the motion cannot start / reach the target (null if OK)
+  function problem() {
+    const dh = S.h - S.ht; // start relative to target
+    if (Math.abs(dh) < 1e-9 && S.uy <= 0) return "at";
+    if (dh < -1e-9 && S.uy <= 0) return "below";
+    const disc = S.uy * S.uy + 2 * G * dh;
+    if (disc < -1e-9) return "notreached";
+    return null;
+  }
   function landingTime() {
-    // h + uy t - 0.5 g t^2 = 0  ->  t = (uy + sqrt(uy^2 + 2 g h)) / g
-    const disc = S.uy * S.uy + 2 * G * S.h;
+    // Reach target level ht while moving downward: later root of
+    // h + uy t - 0.5 g t^2 = ht  ->  t = (uy + sqrt(uy^2 + 2 g (h - ht))) / g
+    if (problem() !== null) return 0;
+    const disc = S.uy * S.uy + 2 * G * (S.h - S.ht);
     const t = (S.uy + Math.sqrt(Math.max(0, disc))) / G;
     return Math.max(0, t);
   }
+  // Vertical displacement from the starting point (for the s–t graph)
+  const dispY = (t) => S.uy * t - 0.5 * G * t * t;
   const T = () => landingTime();
   function timeOfMaxHeight() {
     return S.uy > 0 ? S.uy / G : 0;
@@ -491,7 +514,7 @@
     const Tl = T();
     // World bounds over the flight
     const tm = timeOfMaxHeight();
-    const yTop = Math.max(S.h, pos(Math.min(tm, Tl)).y, 0.5);
+    const yTop = Math.max(S.h, S.ht, pos(Math.min(tm, Tl > 0 ? Tl : 0)).y, Tl > 0 ? 0.5 : pos(tm).y, 0.5);
     const xEnd = S.ux * Tl;
     let xMin = Math.min(0, xEnd), xMax = Math.max(0, xEnd);
     // minimum horizontal span so a vertical drop isn't cramped, and room for arrows
@@ -557,6 +580,35 @@
     ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.lineWidth = 1;
     for (let xx = -10; xx < w + 10; xx += 12) {
       ctx.beginPath(); ctx.moveTo(xx, groundPx + 10); ctx.lineTo(xx + 8, groundPx); ctx.stroke();
+    }
+
+    let targetLabelBottom = 0;
+    // target level (where the motion ends)
+    if (S.ht > 0.001) {
+      const yt = Y(S.ht);
+      // platform band from the target level down to the ground, on the side of the motion
+      ctx.save();
+      ctx.fillStyle = "rgba(121, 85, 72, 0.28)";
+      ctx.fillRect(0, yt, w, groundPx - yt);
+      ctx.restore();
+      ctx.save();
+      ctx.strokeStyle = "#6a1b9a"; ctx.lineWidth = 2; ctx.setLineDash([8, 5]);
+      ctx.beginPath(); ctx.moveTo(mL - 6, yt); ctx.lineTo(w - 6, yt); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = "#6a1b9a"; ctx.font = "bold " + fs + "px 'Segoe UI', sans-serif";
+      // label inside the band below the dashed line, centred horizontally and low in the band,
+      // where the ball, its arrows and the trajectory do not go; notes move below it if needed
+      ctx.textAlign = "center"; ctx.textBaseline = "top";
+      const tLbl = "target height = " + fmt(S.ht, Number.isInteger(S.ht) ? 0 : 1) + " m";
+      const band = groundPx - yt;
+      const ly = band > 2 * (fs + 10) ? groundPx - fs - 16 : yt + 4;
+      const tw2 = ctx.measureText(tLbl).width;
+      const lcx = (mL + w) / 2;
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      ctx.fillRect(lcx - tw2 / 2 - 4, ly - 2, tw2 + 8, fs + 6);
+      ctx.fillStyle = "#6a1b9a";
+      ctx.fillText(tLbl, lcx, ly);
+      targetLabelBottom = ly + fs + 6;
     }
 
     // cliff / platform at the release point
@@ -653,7 +705,7 @@
     // object
     const p = pos(S.t);
     const ox = X(p.x), oy = Y(Math.max(0, p.y));
-    const ballY = S.landed ? groundPx - r : oy;
+    const ballY = S.landed ? Y(S.ht) - r : oy;
 
     // velocity arrows
     if (S.arrows && Tl > 0 && !S.landed) {
@@ -706,6 +758,26 @@
     ctx.fillStyle = bg; ctx.fill();
     ctx.strokeStyle = "#7f0000"; ctx.lineWidth = 1.2; ctx.stroke();
 
+    // note if the target cannot be reached / object starts at or below it
+    const prob = problem();
+    if (prob !== null) {
+      const lines = {
+        at: ["The object starts at the target level", "and is not thrown upward, so there is no motion."],
+        below: ["The object starts below the target level", "and is not thrown upward, so it cannot reach it."],
+        notreached: ["The object cannot reach the target level:", "its highest point (" + fmt(pos(timeOfMaxHeight()).y) + " m) is below " + fmt(S.ht) + " m."]
+      }[prob];
+      ctx.font = fs + "px 'Segoe UI', sans-serif";
+      const bw = Math.max(...lines.map(l => ctx.measureText(l).width)) + 20;
+      const bh = lines.length * (fs + 6) + 12;
+      const bx = (mL + w) / 2 - bw / 2 + 10; let by = mT + 0.36 * (Y(0) - mT);
+      if (targetLabelBottom && by + bh > targetLabelBottom - fs - 10) by = Math.max(mT + 4, targetLabelBottom - fs - 12 - bh);
+      ctx.fillStyle = "rgba(255,243,224,0.95)"; ctx.strokeStyle = "#ffb74d";
+      ctx.lineWidth = 1;
+      ctx.fillRect(bx, by, bw, bh); ctx.strokeRect(bx, by, bw, bh);
+      ctx.fillStyle = "#e65100"; ctx.textAlign = "center"; ctx.textBaseline = "top";
+      lines.forEach((l, i) => ctx.fillText(l, bx + bw / 2, by + 7 + i * (fs + 6)));
+    }
+
     // time label
     ctx.fillStyle = "#37474f"; ctx.font = fs + "px 'Segoe UI', sans-serif";
     ctx.textAlign = "left"; ctx.textBaseline = "top";
@@ -719,10 +791,10 @@
   function seriesFor(type) {
     switch (type) {
       case "st": return {
-        title: "Position–time graph", ylabel: "position / m",
+        title: "Displacement–time graph (s–t)", ylabel: "displacement from start / m",
         s: [
           { key: "x", label: "x", color: COL.x, f: (t) => pos(t).x },
-          { key: "y", label: "y", color: COL.y, f: (t) => Math.max(0, pos(t).y) }
+          { key: "y", label: "y (from start)", color: COL.y, f: (t) => dispY(t) }
         ]
       };
       case "vt": return {
@@ -764,7 +836,7 @@
     if (S.graph === "at") { vmin = -12; vmax = 3; }
     const span = Math.max(vmax - vmin, 1e-6);
     vmin -= span * 0.1; vmax += span * 0.14;
-    if (S.graph === "st") vmin = Math.min(vmin, -span * 0.04);
+    if (S.graph === "st") { vmin -= span * 0.02; vmax += span * 0.02; }
 
     const mL = cssW < 480 ? 46 : 60, mR = cssW < 480 ? 16 : 26, mT = 18, mB = cssW < 480 ? 42 : 48;
     const pw = w - mL - mR, ph = h - mT - mB;
@@ -823,7 +895,7 @@
       ctx.restore();
       ctx.fillStyle = "#607d8b"; ctx.font = (fs - 2) + "px 'Segoe UI', sans-serif";
       ctx.textAlign = "center"; ctx.textBaseline = "bottom";
-      const lbl = "landing";
+      const lbl = S.ht > 0 ? "reaches target" : "landing";
       ctx.fillText(lbl, Math.min(X(Tl), w - mR - 16), mT + 11);
     }
 
@@ -857,7 +929,11 @@
     }
     ends.forEach(({ se, y }) => {
       ctx.fillStyle = se.color;
-      drawRich(ctx, se.label, Math.min(X(Tl) + 5, w - mR - 4), y, X(Tl) + 25 > w - mR ? "right" : "left", "middle");
+      const lab = se.key === "y" ? "y" : se.label; // legend carries the longer "y (from start)"
+      const lw = ctx.measureText(lab).width + 12;
+      const fits = X(Tl) + 5 + lw <= w - 4;
+      if (fits) drawRich(ctx, lab, X(Tl) + 5, y, "left", "middle");
+      else drawRich(ctx, lab, X(Tl) - 6, y, "right", "middle");
     });
 
     // moving time marker
@@ -872,6 +948,10 @@
       ctx.fillStyle = "#fff"; ctx.fill();
       ctx.lineWidth = 2.5; ctx.strokeStyle = se.color; ctx.stroke();
     });
+
+    $("graphNote").innerHTML = (S.graph === "st"
+      ? "On this s–t graph, <i>y</i> is the vertical displacement from the <b>starting point</b> (<i>y</i> = <i>u</i><sub>y</sub><i>t</i> − ½<i>gt</i><sup>2</sup>), so it starts at 0. Upward is positive, so positions below the starting point are negative. <i>x</i> is the horizontal displacement from the start. (The animation and its readouts show the height <i>y</i> above the ground instead.) "
+      : "") + "The dashed vertical line marks the current time of the animation.";
 
     // legend
     const lg = $("legend");
@@ -891,12 +971,17 @@
     $("rV").textContent = fmt(Math.hypot(v.vx, v.vy));
     const st = $("status");
     const Tl = T();
-    if (Tl <= 0) {
-      st.textContent = "The object is already on the ground. Set an initial height h > 0, or throw it upward (u_y > 0).".replace("u_y", "uᵧ");
+    const prob = problem();
+    if (prob !== null) {
+      st.textContent = {
+        at: "The object starts at the target level" + (S.ht <= 0 ? " (the ground)" : "") + " and is not thrown upward, so there is no motion. Raise the initial height, lower the target height, or throw it upward (uᵧ > 0).",
+        below: "The object starts below the target level and is not thrown upward, so it cannot reach the target. Throw it upward (uᵧ > 0) or lower the target height.",
+        notreached: "The object is thrown upward but its highest point (" + fmt(pos(timeOfMaxHeight()).y) + " m) is below the target level (" + fmt(S.ht) + " m), so it cannot reach the target."
+      }[prob];
       st.classList.remove("landed");
     } else if (S.landed) {
       const vi = vel(Tl), pi = pos(Tl);
-      st.textContent = "Landed at t = " + fmt(Tl) + " s: x = " + fmt(pi.x) + " m, v_y = ".replace("v_y", "vᵧ") + fmt(vi.vy) + " m s⁻¹, impact speed = " + fmt(Math.hypot(vi.vx, vi.vy)) + " m s⁻¹.";
+      st.textContent = (S.ht > 0 ? "Reached the target level (" + fmt(S.ht) + " m) at t = " : "Landed at t = ") + fmt(Tl) + " s: x = " + fmt(pi.x) + " m, v_y = ".replace("v_y", "vᵧ") + fmt(vi.vy) + " m s⁻¹, impact speed = " + fmt(Math.hypot(vi.vx, vi.vy)) + " m s⁻¹.";
       st.classList.add("landed");
     } else if (S.running) {
       st.textContent = "In flight…" + (S.speed !== 1 ? " (playback " + S.speed + "× real time)" : "");
@@ -915,13 +1000,17 @@
     const tm = Math.min(timeOfMaxHeight(), Tl);
     const ymax = pos(tm).y;
     const vi = vel(Tl);
+    const ok = Tl > 0;
+    const vyUp = vi.vy > 1e-9; // arrives moving upward only if it stops exactly at the highest point
     const rows = [
-      ["Time of flight", Tl > 0 ? fmt(Tl) + " s" : "—"],
-      ["Horizontal displacement (range) x", Tl > 0 ? fmt(S.ux * Tl) + " m" : "—"],
-      ["Maximum height y" + (S.uy > 0 && tm < Tl ? " (at t = " + fmt(tm) + " s)" : ""), fmt(Math.max(ymax, 0)) + " m"],
-      ["Velocity at landing v_x , v_y", Tl > 0 ? fmt(vi.vx) + " , " + fmt(vi.vy) + " m s⁻¹" : "—"],
-      ["Impact speed", Tl > 0 ? fmt(Math.hypot(vi.vx, vi.vy)) + " m s⁻¹" : "—"],
-      ["Direction of impact velocity below horizontal", Tl > 0 ? fmt(Math.atan2(-vi.vy, Math.abs(vi.vx)) * 180 / Math.PI, 1) + "°" : "—"]
+      ["Target height above ground", fmt(S.ht) + " m"],
+      [S.ht > 0 ? "Time to reach the target level" : "Time of flight", ok ? fmt(Tl) + " s" : "—"],
+      ["Horizontal displacement x" + (S.ht > 0 ? " when it reaches the target" : " (range)"), ok ? fmt(S.ux * Tl) + " m" : "—"],
+      ["Vertical displacement from start when it reaches the target", ok ? fmt(dispY(Tl)) + " m" : "—"],
+      ["Maximum height above ground y" + (S.uy > 0 && tm < Tl ? " (at t = " + fmt(tm) + " s)" : ""), fmt(Math.max(ymax, S.h)) + " m"],
+      ["Velocity at the target level v_x , v_y", ok ? fmt(vi.vx) + " , " + fmt(vi.vy) + " m s⁻¹" : "—"],
+      [S.ht > 0 ? "Speed at the target level" : "Impact speed", ok ? fmt(Math.hypot(vi.vx, vi.vy)) + " m s⁻¹" : "—"],
+      [vyUp ? "Direction of velocity above horizontal" : "Direction of velocity below horizontal", ok ? fmt(Math.atan2(Math.abs(vi.vy), Math.abs(vi.vx)) * 180 / Math.PI, 1) + "°" : "—"]
     ];
     $("summary").innerHTML = rows.map(r => "<tr><td>" + sub(r[0]) + "</td><td>" + r[1] + "</td></tr>").join("");
   }
@@ -970,11 +1059,12 @@
   const inputs = {
     h: { num: $("hNum"), range: $("hRange"), min: 0, max: 200 },
     ux: { num: $("uxNum"), range: $("uxRange"), min: -50, max: 50 },
-    uy: { num: $("uyNum"), range: $("uyRange"), min: -50, max: 50 }
+    uy: { num: $("uyNum"), range: $("uyRange"), min: -50, max: 50 },
+    ht: { num: $("htNum"), range: $("htRange"), min: 0, max: 200 }
   };
   function setParam(key, val, source) {
     const inp = inputs[key];
-    if (!isFinite(val)) val = key === "h" ? 20 : key === "uy" ? 0 : 0;
+    if (!isFinite(val)) val = key === "h" ? 20 : 0;
     val = Math.min(inp.max, Math.max(inp.min, val));
     S[key] = val;
     if (source !== "num") inp.num.value = String(val);
@@ -1041,6 +1131,7 @@
     setParam("h", parseFloat(b.dataset.h));
     setParam("ux", parseFloat(b.dataset.ux));
     setParam("uy", parseFloat(b.dataset.uy));
+    setParam("ht", 0);
   });
 
   $("graphSeg").addEventListener("click", (e) => {
@@ -1053,10 +1144,10 @@
 
   window.addEventListener("resize", render);
 
-  // Optional URL parameters for sharing a setup: ?h=20&ux=0&uy=0&graph=vt&t=1.0
+  // Optional URL parameters for sharing a setup: ?h=20&ux=0&uy=0&ht=0&graph=vt&t=1.0
   function applyURL() {
     const q = new URLSearchParams(location.search);
-    ["h", "ux", "uy"].forEach(k => { if (q.has(k)) setParam(k, parseFloat(q.get(k))); });
+    ["h", "ux", "uy", "ht"].forEach(k => { if (q.has(k)) setParam(k, parseFloat(q.get(k))); });
     if (q.has("graph") && ["st", "vt", "at"].includes(q.get("graph"))) {
       S.graph = q.get("graph");
       [...$("graphSeg").children].forEach(c => c.classList.toggle("active", c.dataset.g === S.graph));
@@ -1073,7 +1164,7 @@
   }
 
   // Expose for verification
-  window.FreeFall = { state: S, landingTime, pos, vel, G };
+  window.FreeFall = { state: S, landingTime, pos, vel, G, problem, dispY };
 
   simSize = { w: simCanvas.parentElement.clientWidth, h: 450 };
   resetSim();
