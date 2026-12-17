@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Physics: Refraction at a Semicircular Glass Block</title>
+<style>
+  :root { --blue: #1565c0; --orange: #e65100; --green: #2e7d32; --ink: #333; --hl: #d500f9; }
+  * { box-sizing: border-box; }
+  html, body { overflow-x: hidden; }
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #f0f2f5;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 20px; margin: 0; color: var(--ink);
+  }
+  h1 { color: #333; margin: 0 0 5px; text-align: center; }
+  p.subtitle { color: #666; margin: 0 0 16px; font-size: 0.9em; text-align: center; }
+  .main-container { display: flex; flex-direction: column; width: 100%; max-width: 1240px; gap: 18px; }
+  .card { background: #fff; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); padding: 15px; }
+  .card h2 { margin: 0 0 10px; font-size: 1.1em; color: #333; }
+
+  /* Diagram (left) + adjustment panel (right), side by side at every width */
+  .stage { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
+  .diagram-card { min-width: 0; }
+  .canvas-wrapper { position: relative; overflow: hidden; border: 1px solid #ddd; border-radius: 8px; width: 100%; background: #fff; }
+  canvas { display: block; width: 100%; height: auto; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.85em; margin-top: 8px; color: #444; }
+  .legend span::before { content: ""; display: inline-block; width: 24px; height: 3px; margin-right: 6px; vertical-align: middle; background: var(--c); }
+  .tap-hint { font-size: 0.82em; color: #777; margin-top: 4px; }
+
+  .readouts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+  .ro { background: #f8f9fa; border: 1px solid #e9ecef; border-radius: 6px; padding: 5px 4px; text-align: center; font-size: 0.85em; color: #555; }
+  .ro b { display: block; font-size: 1.15em; color: #222; font-variant-numeric: tabular-nums; }
+  .ro.inc b { color: #d84315; }
+  .ro.out b { color: var(--blue); }
+  .ro.crit b { color: var(--green); }
+  .status { margin-top: 8px; font-size: 0.92em; color: #444; min-height: 1.3em; line-height: 1.4; }
+  .status.tir { color: #b71c1c; font-weight: 600; }
+
+  /* Adjustment panel */
+  .adjust { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 10px; }
+  .control-group { display: flex; flex-direction: column; gap: 5px; }
+  label { font-weight: 600; color: #555; font-size: 0.92em; }
+  .label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .num-wrap { display: flex; align-items: center; gap: 4px; white-space: nowrap; color: #007bff; font-weight: 600; }
+  input[type="number"] {
+    width: 78px; padding: 4px 6px; font-size: 15px; border: 1px solid #bbb; border-radius: 5px;
+    color: #007bff; font-weight: 600; text-align: right;
+  }
+  input[type="range"] { width: 100%; margin: 2px 0; accent-color: #007bff; height: 32px; touch-action: pan-y; }
+  .hint { color: #888; font-size: 0.8em; line-height: 1.3; }
+  .seg { display: flex; border: 1px solid #90a4ae; border-radius: 6px; overflow: hidden; }
+  .seg button {
+    flex: 1; border: none; background: #fff; padding: 8px 6px; font-size: 0.92em; cursor: pointer; color: #333;
+    border-right: 1px solid #cfd8dc; min-height: 42px; touch-action: manipulation;
+  }
+  .seg button:last-child { border-right: none; }
+  .seg button.active { background: #1565c0; color: #fff; font-weight: bold; }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; }
+  .presets button {
+    border: 1px solid #b0bec5; background: #f5f7fa; color: #333;
+    border-radius: 14px; padding: 4px 11px; font-size: 0.85em; cursor: pointer; touch-action: manipulation;
+  }
+  .presets button:hover { background: #e3eaf3; }
+  button.reset { border: none; background: #dc3545; color: #fff; font-weight: bold; border-radius: 5px; padding: 9px 16px; cursor: pointer; min-height: 42px; }
+
+  .convention { background: #fff8e1; border: 1px solid #ffe082; border-radius: 10px; padding: 10px 16px; font-size: 0.92em; line-height: 1.5; }
+  .convention strong { color: #5d4037; }
+  .convention ul { margin: 4px 0 0 18px; padding: 0; }
+
+  .info { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .eq { font-family: 'Cambria Math', 'Times New Roman', serif; font-size: 1.1em; line-height: 1.9; }
+  .small { font-size: 0.82em; color: #777; }
+  table.summary { width: 100%; border-collapse: collapse; font-size: 0.93em; }
+  table.summary td { padding: 5px 6px; border-bottom: 1px solid #eee; }
+  table.summary td:last-child { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+
+  @media (max-width: 1000px) { .stage { grid-template-columns: minmax(0, 1fr) 290px; gap: 12px; } }
+  @media (max-width: 900px) { .info { grid-template-columns: 1fr; } }
+  /* Narrow screens (phone portrait): keep the panel beside the diagram, compact controls */
+  @media (max-width: 700px) {
+    body { padding: 10px 6px; }
+    h1 { font-size: 1.3em; }
+    p.subtitle { font-size: 0.8em; margin-bottom: 10px; }
+    .main-container { gap: 12px; }
+    .stage { grid-template-columns: minmax(0, 1fr) 146px; gap: 6px; }
+    .card { padding: 7px; border-radius: 10px; }
+    .card h2 { font-size: 0.98em; margin-bottom: 6px; }
+    .adjust { gap: 10px; }
+    .adjust label { font-size: 0.8em; line-height: 1.2; }
+    .adjust .label-row { flex-direction: column; align-items: stretch; gap: 3px; }
+    .adjust .num-wrap { justify-content: flex-end; font-size: 0.85em; }
+    .adjust input[type="number"] { width: 70px; min-height: 38px; font-size: 16px; padding: 3px 4px; }
+    .adjust input[type="range"] { height: 40px; }
+    .adjust .hint { display: none; }
+    .seg { flex-direction: column; }
+    .seg button { border-right: none; border-bottom: 1px solid #cfd8dc; font-size: 0.8em; padding: 6px 3px; min-height: 42px; }
+    .seg button:last-child { border-bottom: none; }
+    .presets { gap: 5px; }
+    .presets button { font-size: 0.76em; padding: 4px 8px; min-height: 36px; border-radius: 18px; }
+    .readouts { grid-template-columns: repeat(2, 1fr); gap: 4px; }
+    .ro { font-size: 0.74em; padding: 3px 2px; }
+    .ro b { font-size: 1.1em; }
+    .status { font-size: 0.8em; }
+    .legend { font-size: 0.72em; gap: 3px 10px; }
+    .tap-hint { font-size: 0.72em; }
+  }
+</style>
+</head>
+<body>
+
+<h1>Refraction at a Semicircular Glass Block</h1>
+<p class="subtitle">Snell's law <i>n</i><sub>1</sub> sin <i>i</i> = <i>n</i><sub>2</sub> sin <i>r</i> &nbsp;·&nbsp; Nat Chan</p>
+
+<div class="main-container">
+
+  <div class="stage">
+    <!-- Diagram -->
+    <div class="card diagram-card">
+      <h2 id="diagramTitle">Diagram</h2>
+      <div class="canvas-wrapper"><canvas id="simCanvas" width="700" height="520"></canvas></div>
+      <div class="legend" id="legend"></div>
+      <div class="tap-hint">Tip: drag the end of the incident ray on the diagram to change the incident angle.</div>
+      <div class="readouts">
+        <div class="ro inc">incident angle<br><i>i</i><b id="rI">30.0°</b></div>
+        <div class="ro out" id="roOut"><span id="rOutName">emergent angle<br><i>r</i></span><b id="rR">48.6°</b></div>
+        <div class="ro crit">critical angle<br><i>c</i><b id="rC">41.8°</b></div>
+        <div class="ro">refractive indices<br><i>n</i><sub>g</sub> / <i>n</i><sub>a</sub><b id="rN">1.50 / 1.00</b></div>
+      </div>
+      <div class="status" id="status"></div>
+    </div>
+
+    <!-- Adjustment panel, beside the diagram -->
+    <div class="card adjust" id="adjustPanel">
+      <h2>Adjust</h2>
+      <div class="control-group">
+        <label>Direction of light</label>
+        <div class="seg" id="dirSeg">
+          <button data-d="g2a" class="active">Glass → air</button>
+          <button data-d="a2g">Air → glass</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="label-row">
+          <label for="iNum">Incident angle <i>i</i></label>
+          <span class="num-wrap"><input type="number" id="iNum" min="0" max="90" step="0.1" value="30"> °</span>
+        </div>
+        <input type="range" id="iRange" min="0" max="90" step="0.1" value="30" aria-label="Incident angle i">
+        <span class="hint">Angle between the incident ray and the normal at the flat face (0–90°).</span>
+      </div>
+
+      <div class="control-group">
+        <div class="label-row">
+          <label for="ngNum">Refractive index of glass <i>n</i><sub>g</sub></label>
+          <span class="num-wrap"><input type="number" id="ngNum" min="1" max="2.5" step="0.01" value="1.50"></span>
+        </div>
+        <input type="range" id="ngRange" min="1" max="2.5" step="0.01" value="1.50" aria-label="Refractive index of glass">
+        <span class="hint">Default 1.50 (range 1.00–2.50).</span>
+      </div>
+
+      <div class="control-group">
+        <div class="label-row">
+          <label for="naNum">Refractive index of air / outside <i>n</i><sub>a</sub></label>
+          <span class="num-wrap"><input type="number" id="naNum" min="1" max="2.5" step="0.01" value="1.00"></span>
+        </div>
+        <input type="range" id="naRange" min="1" max="2.5" step="0.01" value="1.00" aria-label="Refractive index of air or outside medium">
+        <span class="hint">Default 1.00 (range 1.00–2.50). The air region turns deeper blue as <i>n</i><sub>a</sub> increases; white at 1.00.</span>
+      </div>
+
+      <div class="control-group">
+        <label>Presets</label>
+        <div class="presets" id="presets">
+          <button data-d="g2a" data-i="30" data-ng="1.5" data-na="1">Glass → air, 30°</button>
+          <button data-d="g2a" data-i="41.8" data-ng="1.5" data-na="1">At critical angle</button>
+          <button data-d="g2a" data-i="60" data-ng="1.5" data-na="1">Total internal reflection</button>
+          <button data-d="a2g" data-i="45" data-ng="1.5" data-na="1">Air → glass, 45°</button>
+          <button data-d="g2a" data-i="30" data-ng="1.5" data-na="1.33">Outside = water 1.33</button>
+        </div>
+      </div>
+      <button class="reset" id="resetBtn">↺ Reset</button>
+    </div>
+  </div>
+
+  <div class="convention">
+    <strong>How to read the diagram</strong>
+    <ul>
+      <li>The ray meets the <b>flat face at its centre O</b>. Inside the glass the ray travels along a <b>radius</b>, so it meets the curved surface at right angles (along the normal there) and is <b>not bent</b> at the curved surface.</li>
+      <li>The dashed line is the <b>normal</b> to the flat face at O. All angles (<i>i</i>, <i>r</i>, <i>c</i>) are measured <b>from the normal</b>.</li>
+      <li><b>Glass → air:</b> the ray comes in through the curved surface and leaves the flat face. If <i>n</i><sub>g</sub> &gt; <i>n</i><sub>a</sub> it bends away from the normal. If <i>i</i> is greater than the critical angle <i>c</i> = sin<sup>−1</sup>(<i>n</i><sub>a</sub> / <i>n</i><sub>g</sub>), total internal reflection occurs.</li>
+      <li><b>Air → glass:</b> the ray meets the flat face from the air side. If <i>n</i><sub>g</sub> &gt; <i>n</i><sub>a</sub> it bends towards the normal, travels along a radius and leaves the curved surface without bending.</li>
+      <li>The colour of the air region shows its refractive index: white when <i>n</i><sub>a</sub> = 1.00, deeper blue when <i>n</i><sub>a</sub> is larger.</li>
+      <li>While you adjust a value, its number on the diagram becomes larger and changes colour.</li>
+    </ul>
+  </div>
+
+  <div class="info">
+    <div class="card">
+      <h2>Equations</h2>
+      <div class="eq">
+        <i>n</i><sub>1</sub> sin <i>i</i> = <i>n</i><sub>2</sub> sin <i>r</i><br>
+        sin <i>c</i> = <i>n</i><sub>2</sub> / <i>n</i><sub>1</sub> &nbsp; (only if <i>n</i><sub>1</sub> &gt; <i>n</i><sub>2</sub>)<br>
+        angle of reflection = angle of incidence
+      </div>
+      <div class="small" style="margin-top:6px;">Subscript 1: the medium the light comes from. Subscript 2: the medium on the other side of the flat face.</div>
+    </div>
+    <div class="card">
+      <h2>Calculation</h2>
+      <table class="summary" id="summary"></table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const canvas = $("simCanvas"), ctx = canvas.getContext("2d");
+  const DEG = Math.PI / 180;
+
+  const S = { dir: "g2a", i: 30, ng: 1.50, na: 1.00, active: null };
+  const LIMITS = { i: [0, 90], ng: [1, 2.5], na: [1, 2.5] };
+  const DEC = { i: 1, ng: 2, na: 2 };
+
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const fmt = (k, v) => v.toFixed(DEC[k]) + (k === "i" ? "°" : "");
+
+  // ---------- Physics ----------
+  function physics() {
+    const g2a = S.dir === "g2a";
+    const n1 = g2a ? S.ng : S.na;   // medium the light comes from
+    const n2 = g2a ? S.na : S.ng;   // medium on the other side
+    const i = S.i;
+    const sinr = n1 * Math.sin(i * DEG) / n2;
+    const tir = sinr > 1 + 1e-12;
+    const r = tir ? null : Math.asin(clamp(sinr, -1, 1)) / DEG;
+    const c = n1 > n2 + 1e-12 ? Math.asin(n2 / n1) / DEG : null;
+    return { g2a, n1, n2, i, r, tir, c, sinr, grazing: !tir && Math.abs(sinr - 1) < 1e-9 && i > 0 };
+  }
+
+  // ---------- Canvas helpers ----------
+  function fitCanvas() {
+    const w = Math.max(150, Math.round(canvas.parentElement.clientWidth));
+    const narrow = w < 420;
+    const h = Math.round(narrow ? w * 1.75 : Math.min(w * 1.0, 780));
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    }
+    canvas.style.height = h + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { w, h, narrow };
+  }
+
+  // Air colour: white at n = 1, deeper blue as n rises (to 2.50)
+  function airColour(na) {
+    const t = clamp((na - 1) / 1.5, 0, 1);
+    const a = [255, 255, 255], b = [21, 78, 170];
+    const c = a.map((v, k) => Math.round(v + (b[k] - v) * Math.pow(t, 0.9)));
+    return { rgb: c, css: "rgb(" + c.join(",") + ")", dark: t > 0.55 };
+  }
+
+  function arrowHead(x, y, ang, size, colour) {
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(ang);
+    ctx.fillStyle = colour;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-size, size * 0.45); ctx.lineTo(-size, -size * 0.45); ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Ray from (x1,y1) to (x2,y2) with an arrow head in the middle
+  function ray(x1, y1, x2, y2, colour, lw, arrow) {
+    ctx.save();
+    ctx.strokeStyle = colour; ctx.lineWidth = lw; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    if (arrow !== false) {
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      arrowHead(x1 + (x2 - x1) * 0.58, y1 + (y2 - y1) * 0.58, ang, Math.max(8, lw * 4.2), colour);
+    }
+    ctx.restore();
+  }
+
+  let labelBoxes = [];
+  function overlaps(b) { return labelBoxes.some(o => b.x < o.x + o.w && b.x + b.w > o.x && b.y < o.y + o.h && b.y + b.h > o.y); }
+
+  // Draw a value label; enlarged + recoloured while its control is being adjusted
+  let canvasW = 0;
+  function valueLabel(key, text, x, y, baseSize, colour, align, bg) {
+    const active = S.active === key;
+    {
+      ctx.save();
+      const size0 = active ? baseSize * 1.75 : baseSize;
+      ctx.font = (active ? "800 " : "600 ") + size0 + "px 'Segoe UI', sans-serif";
+      const w0 = ctx.measureText(text).width;
+      ctx.restore();
+      const half = w0 / 2 + 6;
+      if (!align || align === "center") x = clamp(x, half, canvasW - half);
+    }
+    const size = active ? baseSize * 1.75 : baseSize;
+    ctx.save();
+    ctx.font = (active ? "800 " : "600 ") + size + "px 'Segoe UI', sans-serif";
+    ctx.textAlign = align || "center"; ctx.textBaseline = "middle";
+    const w = ctx.measureText(text).width, h = size * 1.15;
+    const bx = align === "left" ? x : align === "right" ? x - w : x - w / 2;
+    if (bg) { ctx.fillStyle = bg; ctx.fillRect(bx - 3, y - h / 2, w + 6, h); }
+    if (active) {
+      ctx.fillStyle = "rgba(255,255,255,0.88)";
+      ctx.fillRect(bx - 4, y - h / 2, w + 8, h);
+      ctx.lineWidth = 2; ctx.strokeStyle = "#d500f9";
+      ctx.strokeRect(bx - 4, y - h / 2, w + 8, h);
+    }
+    ctx.fillStyle = active ? "#d500f9" : colour;
+    ctx.fillText(text, x, y);
+    ctx.restore();
+    const box = { x: bx - 4, y: y - h / 2, w: w + 8, h };
+    labelBoxes.push(box);
+    return box;
+  }
+
+  function plainText(text, x, y, size, colour, align) {
+    ctx.save();
+    ctx.font = "600 " + size + "px 'Segoe UI', sans-serif";
+    ctx.textAlign = align || "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = colour;
+    ctx.fillText(text, x, y);
+    const w = ctx.measureText(text).width;
+    ctx.restore();
+    const bx = align === "left" ? x : align === "right" ? x - w : x - w / 2;
+    labelBoxes.push({ x: bx, y: y - size * 0.6, w, h: size * 1.2 });
+  }
+
+  // Arc between two angles (screen radians, standard math orientation with y down handled by caller)
+  function angleArc(cx, cy, rad, a1, a2, colour, lw) {
+    ctx.save();
+    ctx.strokeStyle = colour; ctx.lineWidth = lw;
+    ctx.beginPath();
+    ctx.arc(cx, cy, rad, a1, a2, false);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // ---------- Drawing ----------
+  let geom = null;
+  function draw() {
+    const { w, h, narrow } = fitCanvas();
+    labelBoxes = [];
+    canvasW = w;
+    const P = physics();
+    const fs = narrow ? 11 : 14;
+
+    // Layout: flat face vertical? No: flat face horizontal (diameter), curved surface below.
+    // Flat face (diameter) horizontal; air above it, semicircular glass block below it.
+    const topBand = narrow ? 24 : 30, botBand = narrow ? 6 : 10;
+    const R = Math.min((w - (narrow ? 10 : 28)) / 2, (h - topBand - botBand) / 2);
+    const Ox = w / 2, Oy = topBand + R;
+    geom = { Ox, Oy, R, w, h };
+
+    const air = airColour(S.na);
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = air.css; ctx.fillRect(0, 0, w, h);
+
+    // Glass block
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(Ox - R, Oy); ctx.lineTo(Ox + R, Oy);
+    ctx.arc(Ox, Oy, R, 0, Math.PI, false);
+    ctx.closePath();
+    ctx.fillStyle = "#cfeaf8";
+    ctx.fill();
+    ctx.lineWidth = narrow ? 1.5 : 2; ctx.strokeStyle = "#1565c0"; ctx.stroke();
+    // hatching on the flat face (glass side), textbook style
+    ctx.strokeStyle = "rgba(21,101,192,0.55)"; ctx.lineWidth = 1;
+    const hs = narrow ? 7 : 10;
+    for (let x = Ox - R + hs; x < Ox + R; x += hs) {
+      if (Math.abs(x - Ox) < R * 0.12) continue;
+      ctx.beginPath(); ctx.moveTo(x, Oy); ctx.lineTo(x - hs * 0.6, Oy + hs * 0.6); ctx.stroke();
+    }
+    ctx.restore();
+
+    const iR = P.i * DEG;
+    const INC = "#e53935"; let OUT = "#1565c0", NORM = "#455a64";
+    const REFL = "#8e24aa";
+    if (air.dark) { OUT = "#80d8ff"; NORM = "#eceff1"; }
+    const L = R * 0.97;          // length of rays inside the glass (to the curved surface)
+    const La = R * 0.92;         // length of rays in air
+
+    // Normal (dashed), perpendicular to the flat face
+    ctx.save();
+    ctx.setLineDash([6, 5]); ctx.strokeStyle = NORM; ctx.lineWidth = narrow ? 1 : 1.4;
+    ctx.beginPath(); ctx.moveTo(Ox, Oy - La * 0.98); ctx.lineTo(Ox, Oy + R * 0.98); ctx.stroke();
+    ctx.restore();
+    plainText("normal", Ox + (narrow ? 4 : 6), Oy - La * 0.98 + (narrow ? 7 : 8), fs - 1, NORM, "left");
+
+    // Unit directions (screen coords, y down).  s = side of the normal the incident ray is on.
+    // Glass → air: incident ray comes from lower left inside glass? We choose: incident on the left side of the normal in the medium of incidence.
+    const s = -1; // incident ray on the left of the normal
+    const dirIn = P.g2a ? { x: -s * Math.sin(iR), y: -Math.cos(iR) } : { x: -s * Math.sin(iR), y: Math.cos(iR) };
+    // start point of incident ray
+    const lenIn = P.g2a ? L : La;
+    const Ix = Ox - dirIn.x * lenIn, Iy = Oy - dirIn.y * lenIn;
+    ray(Ix, Iy, Ox, Oy, INC, narrow ? 2 : 2.6);
+
+    // handle at the start of the incident ray (drag to change i)
+    ctx.save();
+    ctx.fillStyle = "#fff"; ctx.strokeStyle = INC; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(Ix, Iy, narrow ? 6 : 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+    geom.handle = { x: Ix, y: Iy };
+
+    // Outgoing ray on the other side
+    let outLabel = null;
+    if (!P.tir && P.r !== null) {
+      const rR = P.r * DEG;
+      // refracted ray goes to the right side of the normal (opposite side from the incident ray)
+      const d = P.g2a ? { x: -s * Math.sin(rR), y: -Math.cos(rR) } : { x: -s * Math.sin(rR), y: Math.cos(rR) };
+      const len = P.g2a ? La : L;
+      const Ex = Ox + d.x * len, Ey = Oy + d.y * len;
+      if (P.grazing) {
+        // r = 90°: the refracted ray travels along the flat face
+        ray(Ox, Oy, Ox - s * R * 0.98, Oy, OUT, narrow ? 2 : 2.6);
+      } else {
+        ray(Ox, Oy, Ex, Ey, OUT, narrow ? 2 : 2.6);
+      }
+      outLabel = { rR, d };
+    }
+    if (P.tir) {
+      // reflected ray stays in the glass, on the other side of the normal
+      const d = { x: -s * Math.sin(iR), y: Math.cos(iR) };
+      ray(Ox, Oy, Ox + d.x * L, Oy + d.y * L, REFL, narrow ? 2 : 2.6);
+      outLabel = { rR: iR, d, refl: true };
+    }
+
+    // ---- Angle arcs ----
+    const arcR = Math.max(narrow ? 22 : 30, R * 0.24);
+    // Screen angle of a direction: atan2(y, x). Up = -90°, down = 90°.
+    const up = -Math.PI / 2, down = Math.PI / 2;
+    const incAng = P.g2a ? up + s * iR * 0 + Math.atan2(0, 0) : 0;
+    // incident direction from O back along the ray = -dirIn
+    const aInc = Math.atan2(-dirIn.y, -dirIn.x);
+    const aNormInc = P.g2a ? down : up;
+    drawArcBetween(Ox, Oy, arcR, aNormInc, aInc, INC, narrow ? 1.3 : 1.6);
+
+    // label for i: along bisector
+    const iBis = bisector(aNormInc, aInc);
+    const iDist = Math.max(arcR + (narrow ? 12 : 16), R * (P.tir ? 0.64 : 0.36)) + (S.active === "i" ? (narrow ? 6 : 9) : 0);
+    // On a narrow diagram the label is wide compared with the angle: put it just outside the incident ray.
+    let iLabAng = iBis, iLabDist = iDist;
+    if (narrow && !P.tir && P.i >= 4) {
+      const dN = shortDelta(aInc, aNormInc);           // from the ray toward the normal
+      iLabAng = aInc - Math.sign(dN || 1) * 0.42;
+      iLabDist = Math.max(iDist, R * 0.5);
+    }
+    let ilx = Ox + Math.cos(iLabAng) * iLabDist, ily = Oy + Math.sin(iLabAng) * iLabDist;
+    if (P.i < 4) { ilx = Ox + s * (arcR + (narrow ? 14 : 20)); ily = Oy + (P.g2a ? 1 : -1) * (arcR * 0.55); }
+    valueLabel("i", "i = " + P.i.toFixed(1) + "°", ilx, ily, fs, "#b71c1c");
+
+    if (outLabel) {
+      const aOut = Math.atan2(outLabel.d.y, outLabel.d.x);
+      const aNormOut = outLabel.refl ? down : (P.g2a ? up : down);
+      const col = outLabel.refl ? REFL : OUT;
+      const arcR2 = arcR * (outLabel.refl ? 1.0 : 1.0);
+      drawArcBetween(Ox, Oy, arcR2, aNormOut, aOut, col, narrow ? 1.3 : 1.6);
+      const bis = bisector(aNormOut, aOut);
+      const dist = Math.max(arcR2 + (narrow ? 13 : 17), R * (outLabel.refl ? 0.64 : 0.36));
+      let lx = Ox + Math.cos(bis) * dist, ly = Oy + Math.sin(bis) * dist;
+      const ang = outLabel.refl ? P.i : P.r;
+      if (ang < 4) { lx = Ox - s * (arcR2 + (narrow ? 14 : 20)); ly = Oy + (aNormOut === down ? 1 : -1) * arcR2 * 0.55; }
+      if (P.grazing) { lx = Ox - s * (R * 0.55); ly = Oy + (P.g2a ? -1 : 1) * (narrow ? 12 : 15); }
+      const name = outLabel.refl ? "θ = " : "r = ";
+      plainText(name + ang.toFixed(1) + "°", lx, ly, fs, outLabel.refl ? REFL : (air.dark && P.g2a ? "#b3e5fc" : "#0d47a1"));
+    }
+
+    // ---- n labels ----
+    const glassText = air; // unused
+    const nGlassPos = { x: Ox + R * 0.55, y: Oy + R * 0.62 };
+    // air n label: upper-left area; lower when the air-to-glass incident ray passes there (large i)
+    const naLow = !P.g2a && P.i > 50;
+    const nAirPos = { x: Ox + (P.g2a ? -1 : 1) * R * 0.66, y: Oy - R * (naLow ? 0.16 : 0.58) };
+    // keep air label inside canvas
+    valueLabel("ng", "glass  n = " + S.ng.toFixed(2), Ox + (P.g2a ? 1 : -1) * R * 0.42, Oy + R * 0.80, fs, "#0d47a1");
+    valueLabel("na", (narrow ? "" : (S.na > 1.0001 ? "outside  " : "air  ")) + "n = " + S.na.toFixed(2) + (narrow ? (S.na > 1.0001 ? " (outside)" : " (air)") : ""), nAirPos.x, Math.max(nAirPos.y, fs), fs, air.dark ? "#ffffff" : "#37474f");
+
+    // medium names near the top corners
+    plainText("air / outside", narrow ? 4 : 10, narrow ? 10 : 13, fs - 1, air.dark ? "#e3f2fd" : "#607d8b", "left");
+
+    // TIR note
+    if (P.tir) {
+      const t = narrow ? "Total internal reflection" : "Total internal reflection: no refracted ray";
+      ctx.save();
+      ctx.font = "700 " + (narrow ? fs : fs + 1) + "px 'Segoe UI', sans-serif";
+      const tw = ctx.measureText(t).width;
+      const tx = w - tw - (narrow ? 8 : 14), ty = narrow ? 10 : 14;
+      ctx.fillStyle = "rgba(255,255,255,0.85)"; ctx.fillRect(tx - 4, ty - fs * 0.7, tw + 8, fs * 1.4);
+      ctx.restore();
+      plainText(t, tx, ty, narrow ? fs : fs + 1, "#b71c1c", "left");
+      if (narrow) plainText("no refracted ray", tx, ty + fs * 1.3, fs, "#b71c1c", "left");
+    }
+
+    // point O
+    ctx.save();
+    ctx.fillStyle = "#222"; ctx.beginPath(); ctx.arc(Ox, Oy, narrow ? 2.5 : 3.2, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawArcBetween(cx, cy, rad, a1, a2, colour, lw) {
+    // draw the shorter arc from a1 to a2
+    let d = a2 - a1;
+    while (d > Math.PI) d -= 2 * Math.PI;
+    while (d < -Math.PI) d += 2 * Math.PI;
+    ctx.save();
+    ctx.strokeStyle = colour; ctx.lineWidth = lw;
+    ctx.beginPath();
+    ctx.arc(cx, cy, rad, a1, a1 + d, d < 0);
+    ctx.stroke();
+    ctx.restore();
+  }
+  function shortDelta(a1, a2) {
+    let d = a2 - a1;
+    while (d > Math.PI) d -= 2 * Math.PI;
+    while (d < -Math.PI) d += 2 * Math.PI;
+    return d;
+  }
+  function bisector(a1, a2) {
+    let d = a2 - a1;
+    while (d > Math.PI) d -= 2 * Math.PI;
+    while (d < -Math.PI) d += 2 * Math.PI;
+    return a1 + d / 2;
+  }
+
+  // ---------- Readouts ----------
+  function updateText() {
+    const P = physics();
+    $("rI").textContent = P.i.toFixed(1) + "°";
+    $("rN").textContent = S.ng.toFixed(2) + " / " + S.na.toFixed(2);
+    $("rC").textContent = P.c === null ? "—" : P.c.toFixed(1) + "°";
+    const outName = $("rOutName");
+    let status = "", cls = "status";
+    if (P.tir) {
+      outName.innerHTML = "reflected angle<br><i>θ</i>";
+      $("rR").textContent = P.i.toFixed(1) + "°";
+      status = "Total internal reflection: i = " + P.i.toFixed(1) + "° > c = " + P.c.toFixed(1) + "°. No refracted ray; the reflected angle equals the incident angle.";
+      cls = "status tir";
+    } else {
+      outName.innerHTML = (P.g2a ? "emergent angle" : "refracted angle") + "<br><i>r</i>";
+      $("rR").textContent = P.r.toFixed(1) + "°";
+      if (P.grazing) status = "i = c = " + P.c.toFixed(1) + "°: the refracted ray travels along the flat face (r = 90°).";
+      else if (P.i === 0) status = "i = 0°: the ray meets the flat face along the normal and is not deviated.";
+      else if (Math.abs(P.n1 - P.n2) < 1e-9) status = "n₁ = n₂: the ray is not deviated.";
+      else if (P.r > P.i) status = "The ray goes from a denser to a less dense medium and bends away from the normal (r > i).";
+      else status = "The ray goes from a less dense to a denser medium and bends towards the normal (r < i).";
+    }
+    $("status").textContent = status;
+    $("status").className = cls;
+    $("diagramTitle").textContent = P.g2a ? "Light from glass to air (at the flat face)" : "Light from air to glass (at the flat face)";
+
+    const rows = [
+      ["Direction", P.g2a ? "glass → air" : "air → glass"],
+      ["n₁ (incident side)", P.n1.toFixed(2)],
+      ["n₂ (other side)", P.n2.toFixed(2)],
+      ["n₁ sin i", (P.n1 * Math.sin(P.i * DEG)).toFixed(3)],
+      [P.tir ? "n₂ sin r" : "n₂ sin r", P.tir ? "would need > n₂" : (P.n2 * Math.sin(P.r * DEG)).toFixed(3)],
+      ["Critical angle c", P.c === null ? "none (n₁ ≤ n₂)" : P.c.toFixed(2) + "°"],
+    ];
+    $("summary").innerHTML = rows.map(r => "<tr><td>" + r[0] + "</td><td>" + r[1] + "</td></tr>").join("");
+
+    $("legend").innerHTML = '<span style="--c:#e53935">incident ray</span>' +
+      (P.tir ? '<span style="--c:#8e24aa">reflected ray</span>' : '<span style="--c:#1565c0">' + (P.g2a ? "emergent" : "refracted") + ' ray</span>') +
+      '<span style="--c:#455a64">normal</span>';
+  }
+
+  function render() { updateText(); draw(); }
+
+  // ---------- Controls ----------
+  function syncInputs(k, skip) {
+    const v = S[k];
+    const rg = $(k + "Range"), nm = $(k + "Num");
+    if (skip !== rg) rg.value = v;
+    if (skip !== nm) nm.value = v.toFixed(DEC[k]);
+  }
+  function setParam(k, v, skip) {
+    if (!isFinite(v)) return;
+    v = clamp(v, LIMITS[k][0], LIMITS[k][1]);
+    S[k] = Math.round(v * 100) / 100;
+    syncInputs(k, skip);
+    render();
+  }
+  function setActive(k) { if (S.active !== k) { S.active = k; draw(); } }
+
+  ["i", "ng", "na"].forEach(k => {
+    const rg = $(k + "Range"), nm = $(k + "Num");
+    rg.addEventListener("input", () => { setActive(k); setParam(k, parseFloat(rg.value), rg); });
+    rg.addEventListener("pointerdown", () => setActive(k));
+    // focus alone (e.g. after a click) does not count as adjusting
+    rg.addEventListener("blur", () => setActive(null));
+    nm.addEventListener("focus", () => { setActive(k); nm.select(); });
+    nm.addEventListener("input", () => {
+      setActive(k);
+      const v = parseFloat(nm.value);
+      if (isFinite(v) && v >= LIMITS[k][0] && v <= LIMITS[k][1]) setParam(k, v, nm);
+    });
+    nm.addEventListener("change", () => { const v = parseFloat(nm.value); setParam(k, isFinite(v) ? v : S[k]); });
+    nm.addEventListener("blur", () => { nm.value = S[k].toFixed(DEC[k]); setActive(null); });
+    nm.addEventListener("keydown", (e) => { if (e.key === "Enter") nm.blur(); });
+  });
+  const endDrag = () => {
+    const ae = document.activeElement;
+    if (ae && ae.type === "number") return;   // still editing the number
+    setActive(null);
+  };
+  ["i", "ng", "na"].forEach(k => {
+    $(k + "Range").addEventListener("keydown", (e) => { if (e.key.startsWith("Arrow") || e.key === "Home" || e.key === "End" || e.key === "PageUp" || e.key === "PageDown") setActive(k); });
+    $(k + "Range").addEventListener("keyup", () => setActive(null));
+  });
+  window.addEventListener("pointerup", endDrag);
+  window.addEventListener("pointercancel", endDrag);
+
+  function setDir(d) {
+    S.dir = d;
+    [...$("dirSeg").children].forEach(b => b.classList.toggle("active", b.dataset.d === d));
+    render();
+  }
+  $("dirSeg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setDir(b.dataset.d); });
+  $("presets").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    setDir(b.dataset.d);
+    setParam("ng", parseFloat(b.dataset.ng)); setParam("na", parseFloat(b.dataset.na)); setParam("i", parseFloat(b.dataset.i));
+  });
+  $("resetBtn").addEventListener("click", () => { setDir("g2a"); setParam("ng", 1.5); setParam("na", 1); setParam("i", 30); });
+
+  // Drag the incident-ray handle on the diagram
+  let dragging = false;
+  function pointerAngle(e) {
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left, y = e.clientY - rect.top;
+    const dx = x - geom.Ox, dy = y - geom.Oy;
+    const P = physics();
+    if (P.g2a ? dy < 0 && Math.abs(dy) < 1 : dy > 0 && Math.abs(dy) < 1) return null;
+    const vert = P.g2a ? dy : -dy;       // distance from the flat face into the incident medium
+    const horiz = -dx;                  // incident ray is on the left
+    if (vert < 0) return 90 * (horiz > 0 ? 1 : 0);
+    return Math.atan2(Math.max(0, horiz), vert) / DEG;
+  }
+  canvas.addEventListener("pointerdown", (e) => {
+    if (!geom) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left, y = e.clientY - rect.top;
+    const P = physics();
+    const inMedium = P.g2a ? y >= geom.Oy - 2 : y <= geom.Oy + 2;
+    const nearHandle = Math.hypot(x - geom.handle.x, y - geom.handle.y) < 28;
+    if (!nearHandle && !(inMedium && Math.hypot(x - geom.Ox, y - geom.Oy) < geom.R * 1.05 && (P.g2a || Math.hypot(x - geom.Ox, y - geom.Oy) < geom.R * 3))) return;
+    if (!nearHandle && !inMedium) return;
+    dragging = true; canvas.setPointerCapture(e.pointerId);
+    setActive("i");
+    const a = pointerAngle(e); if (a !== null) setParam("i", a);
+    e.preventDefault();
+  });
+  canvas.addEventListener("pointermove", (e) => { if (!dragging) return; const a = pointerAngle(e); if (a !== null) setParam("i", a); });
+  const stopDrag = () => { if (dragging) { dragging = false; setActive(null); } };
+  canvas.addEventListener("pointerup", stopDrag);
+  canvas.addEventListener("pointercancel", stopDrag);
+  canvas.style.touchAction = "pan-y";
+
+  window.addEventListener("resize", draw);
+
+  function applyURL() {
+    const q = new URLSearchParams(location.search);
+    if (q.get("dir") === "a2g") setDir("a2g");
+    ["ng", "na", "i"].forEach(k => { if (q.has(k)) setParam(k, parseFloat(q.get(k))); });
+  }
+
+  ["i", "ng", "na"].forEach(k => syncInputs(k));
+  window.SemiBlock = { state: S, physics, airColour, setParam, setDir, setActive, render };
+  render();
+  applyURL();
+})();
+</script>
+</body>
+</html>
