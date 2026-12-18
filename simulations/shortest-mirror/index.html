@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Physics: Shortest Mirror</title>
+<style>
+  :root { --blue: #1565c0; --orange: #e65100; --green: #2e7d32; --ink: #333; --mirror: #00838f; }
+  * { box-sizing: border-box; }
+  html, body { overflow-x: hidden; }
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #f0f2f5;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 20px; margin: 0; color: var(--ink);
+  }
+  h1 { color: #333; margin: 0 0 5px; text-align: center; }
+  p.subtitle { color: #666; margin: 0 0 16px; font-size: 0.9em; text-align: center; }
+  .main-container { display: flex; flex-direction: column; width: 100%; max-width: 1240px; gap: 18px; }
+  .card { background: #fff; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); padding: 15px; }
+  .card h2 { margin: 0 0 10px; font-size: 1.1em; color: #333; }
+  .stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; }
+  .diagram-card { min-width: 0; }
+  .canvas-wrapper {
+    position: relative; overflow: hidden; border: 1px solid #ddd; border-radius: 8px;
+    width: 100%; background: #fafbfd; touch-action: none; cursor: default;
+  }
+  canvas { display: block; width: 100%; height: auto; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.85em; margin-top: 8px; color: #444; }
+  .legend span::before {
+    content: ""; display: inline-block; width: 24px; height: 3px; margin-right: 6px;
+    vertical-align: middle; background: var(--c);
+  }
+  .legend span.dash::before {
+    background: repeating-linear-gradient(90deg, var(--c) 0 5px, transparent 5px 9px);
+  }
+  .legend span.thick::before { height: 6px; }
+  .tap-hint { font-size: 0.82em; color: #777; margin-top: 4px; }
+  .readouts { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 10px; }
+  .ro {
+    background: #f8f9fa; border: 1px solid #e9ecef; border-radius: 6px;
+    padding: 5px 4px; text-align: center; font-size: 0.85em; color: #555;
+  }
+  .ro b { display: block; font-size: 1.15em; color: #222; font-variant-numeric: tabular-nums; }
+  .ro.key { background: #e0f7fa; border-color: #b2ebf2; }
+  .ro.key b { color: #006064; }
+  .adjust { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 10px; }
+  .control-group { display: flex; flex-direction: column; gap: 5px; }
+  label { font-weight: 600; color: #555; font-size: 0.92em; }
+  .label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .num-wrap { display: flex; align-items: center; gap: 4px; white-space: nowrap; color: #007bff; font-weight: 600; }
+  input[type="number"] {
+    width: 78px; padding: 4px 6px; font-size: 15px; border: 1px solid #bbb; border-radius: 5px;
+    color: #007bff; font-weight: 600; text-align: right;
+  }
+  input[type="range"] { width: 100%; margin: 2px 0; accent-color: #007bff; height: 32px; touch-action: pan-y; }
+  .hint { color: #888; font-size: 0.8em; line-height: 1.3; }
+  .hint-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 6px; }
+  .hint-row .tap-hint { margin: 0; }
+  button.reset { flex: none;    border: none; background: #dc3545; color: #fff; font-weight: bold;
+    border-radius: 5px; padding: 9px 16px; cursor: pointer; min-height: 42px; touch-action: manipulation;
+  }
+  .convention {
+    background: #fff8e1; border: 1px solid #ffe082; border-radius: 10px;
+    padding: 10px 16px; font-size: 0.92em; line-height: 1.5;
+  }
+  .convention strong { color: #5d4037; }
+  .convention ul { margin: 4px 0 0 18px; padding: 0; }
+  .info { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .eq { font-family: 'Cambria Math', 'Times New Roman', serif; font-size: 1.05em; line-height: 1.8; }
+  .small { font-size: 0.82em; color: #777; }
+  table.summary { width: 100%; border-collapse: collapse; font-size: 0.93em; }
+  table.summary td { padding: 5px 6px; border-bottom: 1px solid #eee; }
+  table.summary td:last-child { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  @media (max-width: 1000px) { .stage { gap: 12px; } }
+  @media (max-width: 900px) { .info { grid-template-columns: 1fr; } }
+  @media (max-width: 700px) {
+    body { padding: 10px 6px; }
+    h1 { font-size: 1.25em; }
+    p.subtitle { font-size: 0.8em; margin-bottom: 10px; }
+    .main-container { gap: 12px; }
+    /* Phone: diagram full width, controls below it */
+    .stage { gap: 10px; }
+    .card { padding: 7px; border-radius: 10px; }
+    .card h2 { font-size: 0.98em; margin-bottom: 6px; }
+    .adjust { position: static; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; align-items: end; }
+    .adjust h2 { grid-column: 1 / -1; }
+    .adjust label { font-size: 0.86em; line-height: 1.2; }
+    .adjust .label-row { flex-direction: row; align-items: center; gap: 6px; }
+    .adjust .num-wrap { justify-content: flex-end; font-size: 0.85em; }
+    .adjust input[type="number"] { width: 70px; min-height: 38px; font-size: 16px; padding: 3px 4px; }
+    .adjust input[type="range"] { height: 40px; }
+    .adjust .hint { display: none; }
+    .readouts { grid-template-columns: repeat(3, 1fr); gap: 4px; }
+    .ro { font-size: 0.74em; padding: 3px 2px; }
+    .ro b { font-size: 1.05em; }
+    .legend { font-size: 0.72em; gap: 4px 10px; }
+    .tap-hint { font-size: 0.72em; }
+    .convention { font-size: 0.8em; padding: 8px 10px; }
+    button.reset { font-size: 0.85em; padding: 7px 14px; min-height: 38px; }
+  }
+</style>
+</head>
+<body>
+  <h1>Shortest Mirror</h1>
+  <p class="subtitle">Shortest plane mirror in which an observer can see the whole image of an object</p>
+  <div class="main-container">
+    <div class="convention">
+      <strong>What you can change:</strong>
+      <ul>
+        <li>Object height — drag the arrow head at the top of the object.</li>
+        <li>Object location — drag the body of the object to move it left/right (distance from the mirror) and up/down.</li>
+        <li>Observer — drag the eye to move it left/right (distance from the mirror) and up/down (eye height).</li>
+        <li>Coordinates: <i>y</i> = 0 is the base level of the object by default, the horizontal grid line near the bottom of the grid. The origin is where that line meets the mirror, at the horizontal centre of the work area. <i>y</i> is positive upward. 1 unit = 1 grid square.</li>
+      </ul>
+    </div>
+    <div class="stage">
+      <div class="card diagram-card">
+        <h2>Plane mirror and shortest mirror</h2>
+        <div class="canvas-wrapper" id="wrap">
+          <canvas id="cv" width="800" height="640"></canvas>
+        </div>
+        <div class="legend" id="legend">
+          <span style="--c:#c62828">object</span>
+          <span class="dash" style="--c:#1565c0">image</span>
+          <span style="--c:#e53935">light ray</span>
+          <span class="dash" style="--c:#8e24aa">reflected ray extended to image</span>
+          <span class="thick" style="--c:#00838f">shortest mirror</span>
+          <span style="--c:#f9a825">observer (eye)</span>
+        </div>
+        <div class="hint-row">
+          <p class="tap-hint">Drag the <b>arrow head</b> at the top of the object to change its height. Drag the <b>body</b> of the object to move it. Drag the eye to move the observer (touch or mouse).</p>
+          <button type="button" class="reset" id="resetBtn">Reset</button>
+        </div>
+        <div class="readouts">
+          <div class="ro">object distance : observer distance<br><b id="rRatio">2 : 1</b></div>
+          <div class="ro">upper edge<br><b id="rUp">y = 2.00</b></div>
+          <div class="ro">lower edge<br><b id="rLo">y = 1.00</b></div>
+          <div class="ro key">shortest mirror length<br><b id="rLen">1.00</b></div>
+          <div class="ro">object height<br><b id="rH">3.00</b></div>
+        </div>
+      </div>
+    </div>
+    <div class="card info">
+      <div>
+        <h2>Where are the edges?</h2>
+        <div class="eq">
+          The ray from a point of the object reaches the eye after reflection as if it came in a straight line from the image of that point.<br>
+          Upper edge: where the line from the eye to the <b>top</b> of the image meets the mirror.<br>
+          Lower edge: where the line from the eye to the <b>bottom</b> of the image meets the mirror.<br>
+          <i>y</i><sub>upper</sub> = (<i>u</i> · <i>y</i><sub>E</sub> + <i>v</i> · <i>y</i><sub>T</sub>) / (<i>u</i> + <i>v</i>)<br>
+          <i>y</i><sub>lower</sub> = (<i>u</i> · <i>y</i><sub>E</sub> + <i>v</i> · <i>y</i><sub>B</sub>) / (<i>u</i> + <i>v</i>)<br>
+          Shortest mirror length = <i>y</i><sub>upper</sub> − <i>y</i><sub>lower</sub> = <i>h</i> · <i>v</i> / (<i>u</i> + <i>v</i>)
+        </div>
+        <p class="small"><i>y</i><sub>T</sub> = <i>y</i><sub>B</sub> + <i>h</i> is the top of the object (and of the image). Distances <i>u</i> and <i>v</i> are measured horizontally from the mirror. The image is as far behind the mirror as the object is in front.</p>
+      </div>
+      <div>
+        <h2>This setup</h2>
+        <table class="summary" id="summary"></table>
+      </div>
+    </div>
+  </div>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const DEFAULTS = { h: 3, u: 4, yb: 0, v: 2, ye: 1.5 };
+  const LIM = { h: [0.5, 5], u: [0.5, 6], yb: [-1.5, 6], v: [0.5, 6], ye: [-1.5, 9] };
+  const TOP_MAX = 9.5; // top of object stays inside the grid
+  const S = Object.assign({}, DEFAULTS);
+  // Fixed view in grid units
+  // y = 0 (default base of the object) sits near the bottom; a small margin below it holds the u and v markers
+  const VIEW = { x0: -7, x1: 7, y0: -1.8, y1: 10.2 };
+
+  const cv = $("cv"), ctx = cv.getContext("2d"), wrap = $("wrap");
+  let G = null, drag = null;
+
+  const r2 = (x) => Math.round(x * 100) / 100;
+  function fmt(x) {
+    let v = r2(x); if (Object.is(v, -0) || Math.abs(v) < 0.005) v = 0;
+    return (v < 0 ? "−" : "") + Math.abs(v).toFixed(2);
+  }
+  function fmtShort(x) {
+    let v = r2(x); if (Math.abs(v) < 0.005) v = 0;
+    const s = Math.abs(v) % 1 === 0 ? String(Math.abs(v)) : String(Math.abs(v));
+    return (v < 0 ? "−" : "") + s;
+  }
+
+  function enforce() {
+    for (const k of Object.keys(LIM)) S[k] = clamp(S[k], LIM[k][0], LIM[k][1]);
+    if (S.yb + S.h > TOP_MAX) S.yb = TOP_MAX - S.h;
+  }
+
+  function physics() {
+    const yT = S.yb + S.h, yB = S.yb;
+    const u = S.u, v = S.v;
+    const yUp = (u * S.ye + v * yT) / (u + v);
+    const yLo = (u * S.ye + v * yB) / (u + v);
+    return { yT, yB, yUp, yLo, len: yUp - yLo };
+  }
+
+  function fitCanvas() {
+    const cssW = wrap.clientWidth || 800;
+    const narrow = cssW < 520;
+    const cssH = narrow ? Math.round(cssW * 1.0) : Math.round(Math.min(660, cssW * 0.76));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round(cssW * dpr);
+    cv.height = Math.round(cssH * dpr);
+    cv.style.width = cssW + "px";
+    cv.style.height = cssH + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { w: cssW, h: cssH, narrow };
+  }
+
+  const sx = (x) => G.Ox + x * G.g;
+  const sy = (y) => G.Oy - y * G.g;
+
+  function arrowHead(x, y, ang, size, colour, dashed) {
+    ctx.save();
+    if (dashed) { ctx.strokeStyle = colour; ctx.lineWidth = Math.max(1.5, size / 5); ctx.lineJoin = "round"; }
+    else ctx.fillStyle = colour;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x - size * Math.cos(ang - 0.38), y - size * Math.sin(ang - 0.38));
+    ctx.lineTo(x - size * Math.cos(ang + 0.38), y - size * Math.sin(ang + 0.38));
+    ctx.closePath();
+    if (dashed) ctx.stroke(); else ctx.fill();
+    ctx.restore();
+  }
+
+  // Label placement with overlap avoidance
+  let placed = [];
+  function rectsOverlap(a, b, pad) {
+    pad = pad || 0;
+    return a.x < b.x + b.w + pad && a.x + a.w + pad > b.x && a.y < b.y + b.h + pad && a.y + a.h + pad > b.y;
+  }
+  function drawLabel(text, x, y, opt) {
+    opt = opt || {};
+    const size = opt.size || G.fs;
+    ctx.save();
+    ctx.font = (opt.weight || "600") + " " + size + "px 'Segoe UI', sans-serif";
+    const w = ctx.measureText(text).width + 8, h = size + 6;
+    const align = opt.align || "left";
+    let bx = align === "left" ? x : align === "right" ? x - w : x - w / 2;
+    let by = y - h / 2;
+    const cands = opt.cands || [[0, 0]];
+    let best = null;
+    for (const [dx, dy] of cands) {
+      const r = { x: bx + dx, y: by + dy, w, h };
+      // keep inside canvas; a candidate that had to be pushed in from the edge counts as a hit,
+      // otherwise it can slide back on top of the point it labels (e.g. observer near the left edge on a phone)
+      const cx = clamp(r.x, 2, G.w - w - 2), cy = clamp(r.y, 2, G.h - h - 2);
+      const moved = Math.abs(cx - r.x) > 0.5 || Math.abs(cy - r.y) > 0.5;
+      r.x = cx; r.y = cy;
+      const hit = moved || placed.some((p) => rectsOverlap(r, p, 1)) || (opt.avoid || []).some((p) => rectsOverlap(r, p, 1));
+      if (!hit) { best = r; break; }
+      if (!best) best = r;
+    }
+    placed.push(best);
+    if (opt.bg !== false) {
+      ctx.fillStyle = "rgba(255,255,255,0.86)";
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(best.x, best.y, w, h, 4); else ctx.rect(best.x, best.y, w, h);
+      ctx.fill();
+    }
+    ctx.fillStyle = opt.colour || "#333";
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillText(text, best.x + 4, best.y + h / 2 + 0.5);
+    ctx.restore();
+    return best;
+  }
+
+  function draw() {
+    enforce();
+    const fit = fitCanvas();
+    const w = fit.w, h = fit.h, narrow = fit.narrow;
+    const pad = narrow ? 6 : 14;
+    const g = Math.min((w - 2 * pad) / (VIEW.x1 - VIEW.x0), (h - 2 * pad) / (VIEW.y1 - VIEW.y0));
+    const extraY = (h - 2 * pad) - g * (VIEW.y1 - VIEW.y0);
+    const Oy = pad + extraY / 2 + VIEW.y1 * g; // y = VIEW.y1 at the top padding
+    G = { w, h, narrow, g, Ox: w / 2, Oy, fs: narrow ? 11 : 14 };
+    const fs = G.fs;
+    const P = physics();
+    placed = [];
+
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, w, h);
+
+    // Very light background grid
+    ctx.save();
+    ctx.strokeStyle = "rgba(96, 125, 139, 0.16)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = Math.ceil(VIEW.x0); i <= VIEW.x1; i++) { const xx = Math.round(sx(i)) + 0.5; ctx.moveTo(xx, 0); ctx.lineTo(xx, h); }
+    for (let j = Math.ceil(VIEW.y0); j <= VIEW.y1; j++) { const yy = Math.round(sy(j)) + 0.5; ctx.moveTo(0, yy); ctx.lineTo(w, yy); }
+    ctx.stroke();
+    // axes x = 0 (mirror line) and y = 0 a little darker
+    ctx.strokeStyle = "rgba(96, 125, 139, 0.32)";
+    ctx.beginPath();
+    ctx.moveTo(0, Math.round(sy(0)) + 0.5); ctx.lineTo(w, Math.round(sy(0)) + 0.5);
+    ctx.stroke();
+    ctx.restore();
+
+    // y tick numbers on the y = 0 line? Place along left edge instead
+    ctx.save();
+    ctx.font = "500 " + (narrow ? 9 : 11) + "px 'Segoe UI', sans-serif";
+    ctx.fillStyle = "rgba(84, 110, 122, 0.75)";
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    for (let j = Math.ceil(VIEW.y0); j <= VIEW.y1; j++) {
+      if (j === 0) continue;
+      const t = (j < 0 ? "−" : "") + Math.abs(j);
+      ctx.fillText(t, 3, sy(j) - (narrow ? 5 : 7));
+    }
+    ctx.restore();
+
+    const objX = -S.u, imgX = S.u, eyeX = -S.v;
+    const headSize = narrow ? 9 : 12;
+
+    // Full mirror line (faint) with back-side hatching on the right
+    ctx.save();
+    ctx.strokeStyle = "rgba(55, 71, 79, 0.45)";
+    ctx.lineWidth = narrow ? 2 : 2.5;
+    ctx.beginPath();
+    ctx.moveTo(sx(0), sy(VIEW.y1) + 2); ctx.lineTo(sx(0), sy(VIEW.y0) - 2);
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(55, 71, 79, 0.28)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    const hatch = narrow ? 6 : 8;
+    for (let yy = sy(VIEW.y1) + 4; yy < sy(VIEW.y0) - 2; yy += narrow ? 7 : 9) {
+      if (yy + 2 >= sy(P.yUp) && yy - hatch <= sy(P.yLo)) continue;
+      ctx.moveTo(sx(0) + 1, yy); ctx.lineTo(sx(0) + 1 + hatch, yy - hatch);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    // Image: dotted vertical arrow behind the mirror
+    ctx.save();
+    ctx.strokeStyle = "#1565c0";
+    ctx.lineWidth = narrow ? 2 : 2.6;
+    ctx.setLineDash(narrow ? [3, 4] : [4, 5]);
+    ctx.beginPath();
+    ctx.moveTo(sx(imgX), sy(P.yB)); ctx.lineTo(sx(imgX), sy(P.yT) + headSize * 0.6);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    arrowHead(sx(imgX), sy(P.yT), -Math.PI / 2, headSize, "#1565c0", true);
+    // image bottom tick
+    ctx.beginPath(); ctx.moveTo(sx(imgX) - 5, sy(P.yB)); ctx.lineTo(sx(imgX) + 5, sy(P.yB)); ctx.stroke();
+    ctx.restore();
+
+    // Dotted extensions of the reflected rays back to the image points
+    ctx.save();
+    ctx.strokeStyle = "#8e24aa";
+    ctx.lineWidth = narrow ? 1.5 : 1.8;
+    ctx.setLineDash(narrow ? [4, 4] : [6, 5]);
+    ctx.beginPath();
+    ctx.moveTo(sx(0), sy(P.yUp)); ctx.lineTo(sx(imgX), sy(P.yT));
+    ctx.moveTo(sx(0), sy(P.yLo)); ctx.lineTo(sx(imgX), sy(P.yB));
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // Solid light rays: object -> mirror edge -> observer
+    ctx.save();
+    ctx.strokeStyle = "#e53935";
+    ctx.lineWidth = narrow ? 1.8 : 2.2;
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(sx(objX), sy(P.yT)); ctx.lineTo(sx(0), sy(P.yUp)); ctx.lineTo(sx(eyeX), sy(S.ye));
+    ctx.moveTo(sx(objX), sy(P.yB)); ctx.lineTo(sx(0), sy(P.yLo)); ctx.lineTo(sx(eyeX), sy(S.ye));
+    ctx.stroke();
+    // arrow heads on the rays (direction of light)
+    function headOn(ax, ay, bx, by, frac) {
+      const x1 = sx(ax), y1 = sy(ay), x2 = sx(bx), y2 = sy(by);
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      arrowHead(x1 + (x2 - x1) * frac, y1 + (y2 - y1) * frac, ang, narrow ? 7 : 9, "#e53935", false);
+    }
+    headOn(objX, P.yT, 0, P.yUp, 0.55);
+    headOn(0, P.yUp, eyeX, S.ye, 0.55);
+    headOn(objX, P.yB, 0, P.yLo, 0.55);
+    headOn(0, P.yLo, eyeX, S.ye, 0.55);
+    ctx.restore();
+
+    // Shortest mirror segment (highlighted) with hatching
+    ctx.save();
+    ctx.strokeStyle = "#00838f";
+    ctx.lineWidth = narrow ? 5 : 6;
+    ctx.lineCap = "butt";
+    ctx.beginPath();
+    ctx.moveTo(sx(0), sy(P.yUp)); ctx.lineTo(sx(0), sy(P.yLo));
+    ctx.stroke();
+    ctx.strokeStyle = "#00838f";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    for (let yy = sy(P.yUp) + 3; yy < sy(P.yLo) + hatch; yy += narrow ? 6 : 8) {
+      const y0 = Math.min(yy, sy(P.yLo));
+      ctx.moveTo(sx(0) + 2, y0); ctx.lineTo(sx(0) + 2 + hatch, y0 - hatch * (y0 === yy ? 1 : Math.max(0, (sy(P.yLo) - (yy - hatch)) / hatch)));
+    }
+    ctx.stroke();
+    // edge markers
+    ctx.fillStyle = "#006064";
+    for (const yv of [P.yUp, P.yLo]) {
+      ctx.beginPath(); ctx.arc(sx(0), sy(yv), narrow ? 3.5 : 4.5, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+
+    // Object: solid vertical arrow
+    ctx.save();
+    ctx.strokeStyle = "#c62828";
+    ctx.lineWidth = narrow ? 2.6 : 3.2;
+    ctx.beginPath();
+    ctx.moveTo(sx(objX), sy(P.yB)); ctx.lineTo(sx(objX), sy(P.yT) + headSize * 0.6);
+    ctx.stroke();
+    arrowHead(sx(objX), sy(P.yT), -Math.PI / 2, headSize, "#c62828", false);
+    ctx.beginPath(); ctx.moveTo(sx(objX) - 6, sy(P.yB)); ctx.lineTo(sx(objX) + 6, sy(P.yB)); ctx.stroke();
+    ctx.restore();
+    // Observer: eye point
+    ctx.save();
+    const er = narrow ? 6 : 8;
+    ctx.fillStyle = "#fff8e1";
+    ctx.strokeStyle = "#f9a825";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(sx(eyeX), sy(S.ye), er + 3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#f57f17";
+    ctx.beginPath(); ctx.arc(sx(eyeX), sy(S.ye), er * 0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    // Origin marker
+    ctx.save();
+    ctx.fillStyle = "#546e7a";
+    ctx.beginPath(); ctx.arc(sx(0), sy(0), 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    // Distance markers along the bottom: u and v
+    // Keep the distance markers away from a low object / observer: put them at the top instead.
+    // default object base is y = 0, just above the bottom markers; move markers to the top only if something goes below y = 0
+    const lowStuff = Math.min(S.yb, S.ye) < -0.25;
+    const yU = lowStuff ? VIEW.y1 - 0.45 : VIEW.y0 + 0.45;
+    const yV = lowStuff ? VIEW.y1 - 1.15 : VIEW.y0 + 1.15;
+    ctx.save();
+    ctx.lineWidth = 1.2;
+    function dim(xa, xb, y, colour) {
+      ctx.strokeStyle = colour;
+      ctx.beginPath();
+      ctx.moveTo(sx(xa), sy(y)); ctx.lineTo(sx(xb), sy(y));
+      ctx.moveTo(sx(xa), sy(y) - 4); ctx.lineTo(sx(xa), sy(y) + 4);
+      ctx.moveTo(sx(xb), sy(y) - 4); ctx.lineTo(sx(xb), sy(y) + 4);
+      ctx.stroke();
+    }
+    dim(objX, 0, yU, "#c62828");
+    dim(eyeX, 0, yV, "#f57f17");
+    ctx.restore();
+
+    // ---------- labels ----------
+    // Treat drawn geometry as obstacles so labels are not placed on top of lines or points.
+    const obstacles = [];
+    const box = (x1, y1, x2, y2, pad) => obstacles.push({ x: Math.min(x1, x2) - pad, y: Math.min(y1, y2) - pad, w: Math.abs(x2 - x1) + 2 * pad, h: Math.abs(y2 - y1) + 2 * pad });
+    function segBoxes(ax, ay, bx, by, pad) {
+      const x1 = sx(ax), y1 = sy(ay), x2 = sx(bx), y2 = sy(by);
+      const n = Math.max(2, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 6));
+      for (let i = 0; i <= n; i++) {
+        const x = x1 + (x2 - x1) * i / n, y = y1 + (y2 - y1) * i / n;
+        obstacles.push({ x: x - pad, y: y - pad, w: 2 * pad, h: 2 * pad });
+      }
+    }
+    segBoxes(objX, P.yB, objX, P.yT, 5);
+    segBoxes(imgX, P.yB, imgX, P.yT, 5);
+    segBoxes(objX, P.yT, 0, P.yUp, 3);
+    segBoxes(0, P.yUp, eyeX, S.ye, 3);
+    segBoxes(objX, P.yB, 0, P.yLo, 3);
+    segBoxes(0, P.yLo, eyeX, S.ye, 3);
+    segBoxes(0, P.yUp, imgX, P.yT, 3);
+    segBoxes(0, P.yLo, imgX, P.yB, 3);
+    segBoxes(0, VIEW.y0, 0, VIEW.y1, 5);
+    segBoxes(eyeX, S.ye, eyeX, S.ye, er + 5);
+    // distance markers at the bottom
+    segBoxes(objX, yU, 0, yU, 8);
+    segBoxes(eyeX, yV, 0, yV, 8);
+    segBoxes(-7, VIEW.y0, -6.3, VIEW.y1, 6); // y tick numbers
+
+    const lab = fs;
+    const small = narrow ? 10 : 12;
+    function offsets(list) { return list; }
+
+    // object / image names, above the arrow heads
+    drawLabel("object", sx(objX), sy(P.yT) - (narrow ? 17 : 21), { align: "center", colour: "#c62828", size: lab, avoid: obstacles,
+      cands: [[0, 0], [-(narrow ? 26 : 34), -(narrow ? 12 : 16)], [-(narrow ? 26 : 34), 0], [-(narrow ? 26 : 34), 14], [-(narrow ? 26 : 34), 30], [narrow ? 26 : 34, 0], [0, -16], [-(narrow ? 44 : 60), -(narrow ? 12 : 16)], [-(narrow ? 44 : 60), 20]] });
+    drawLabel("image", sx(imgX), sy(P.yT) - (narrow ? 17 : 21), { align: "center", colour: "#1565c0", size: lab, avoid: obstacles,
+      cands: [[0, 0], [0, -16], [narrow ? 26 : 34, 0], [narrow ? 26 : 34, -16], [narrow ? 26 : 34, 16], [0, -32], [narrow ? 44 : 60, 0], [-(narrow ? 26 : 34), -16]] });
+
+    // Distance markers along the bottom: u and v (drawn earlier)
+    ctx.font = "600 " + small + "px 'Segoe UI', sans-serif";
+    if (sx(0) - sx(objX) < ctx.measureText("u = " + fmtShort(S.u)).width + 14) {
+      drawLabel("u = " + fmtShort(S.u), sx(objX) - 6, sy(yU), { align: "right", colour: "#c62828", size: small });
+    } else {
+      drawLabel("u = " + fmtShort(S.u), (sx(objX) + sx(0)) / 2, sy(yU), { align: "center", colour: "#c62828", size: small });
+    }
+    ctx.font = "600 " + small + "px 'Segoe UI', sans-serif";
+    if (sx(0) - sx(eyeX) < ctx.measureText("v = " + fmtShort(S.v)).width + 14) {
+      drawLabel("v = " + fmtShort(S.v), sx(eyeX) - 6, sy(yV), { align: "right", colour: "#f57f17", size: small });
+    } else {
+      drawLabel("v = " + fmtShort(S.v), (sx(eyeX) + sx(0)) / 2, sy(yV), { align: "center", colour: "#f57f17", size: small });
+    }
+
+    // origin: "0" tick on the left edge, and a small O beside the origin if it is clear
+    ctx.save();
+    ctx.font = "500 " + (narrow ? 9 : 11) + "px 'Segoe UI', sans-serif";
+    ctx.fillStyle = "rgba(84, 110, 122, 0.75)";
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillText("0", 3, sy(0) - (narrow ? 5 : 7));
+    ctx.restore();
+
+    // Edge labels: y = ... on the right of the mirror, kept outside the wedge between the two dotted extensions
+    const gap = narrow ? 9 : 12;
+    function edgeLabel(text, yEdge, yImg, isUpper) {
+      ctx.font = "600 " + lab + "px 'Segoe UI', sans-serif";
+      const wLab = ctx.measureText(text).width + 8, hLab = lab + 6;
+      const slope = (yImg - yEdge) / S.u; // dy/dx of the dotted extension, math coords
+      // height of the dotted line at the far end of the label
+      const xFar = (gap + wLab) / G.g;
+      const lineAtFar = yEdge + slope * xFar;
+      const lineAtNear = yEdge + slope * (gap / G.g);
+      const outer = isUpper ? Math.max(yEdge, lineAtFar, lineAtNear) : Math.min(yEdge, lineAtFar, lineAtNear);
+      const dir = isUpper ? 1 : -1;
+      const base = sy(outer) - dir * (hLab / 2 + 3);
+      const cands = [[0, 0], [0, -dir * (hLab + 4)], [wLab * 0.35, 0], [0, -dir * 2 * (hLab + 4)], [wLab * 0.7, -dir * (hLab + 4)], [0, dir * (hLab + 6)]];
+      return drawLabel(text, sx(0) + gap, base, { align: "left", colour: "#006064", size: lab, avoid: obstacles, cands });
+    }
+    edgeLabel("y = " + fmt(P.yUp), P.yUp, P.yT, true);
+    edgeLabel("y = " + fmt(P.yLo), P.yLo, P.yB, false);
+
+    // Length of shortest mirror: bracket on the left of the mirror, label to its left
+    const bx = sx(0) - (narrow ? 12 : 16);
+    ctx.save();
+    ctx.strokeStyle = "#006064";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(bx, sy(P.yUp)); ctx.lineTo(bx, sy(P.yLo));
+    ctx.moveTo(bx - 4, sy(P.yUp)); ctx.lineTo(bx + 4, sy(P.yUp));
+    ctx.moveTo(bx - 4, sy(P.yLo)); ctx.lineTo(bx + 4, sy(P.yLo));
+    ctx.stroke();
+    ctx.restore();
+    const midY = (sy(P.yUp) + sy(P.yLo)) / 2;
+    const lenText = fmt(P.len);   // value only; the bracket and the teal colour show it is the shortest mirror length
+    const upPix = sy(P.yUp), loPix = sy(P.yLo);
+    drawLabel(lenText, bx - 7, midY, { align: "right", colour: "#00838f", size: lab + 1, weight: "700", avoid: obstacles,
+      cands: [[0, 0],
+              [0, upPix - (narrow ? 12 : 15) - midY], [0, loPix + (narrow ? 12 : 15) - midY],
+              [0, upPix - (narrow ? 28 : 34) - midY], [0, loPix + (narrow ? 28 : 34) - midY],
+              [0, upPix - (narrow ? 44 : 54) - midY], [0, loPix + (narrow ? 44 : 54) - midY],
+              [0, upPix - (narrow ? 62 : 76) - midY], [0, loPix + (narrow ? 62 : 76) - midY],
+              [0, upPix - (narrow ? 80 : 98) - midY], [0, loPix + (narrow ? 80 : 98) - midY],
+              [0, upPix - (narrow ? 100 : 122) - midY], [0, loPix + (narrow ? 100 : 122) - midY],
+              [-(narrow ? 20 : 30), 0]] });
+
+
+    // observer: try left, right, below, above of the eye
+    const eg = narrow ? 12 : 16;
+    // phone: the gap between the object and the eye can be narrower than the word, so also try just left of the object, level with the eye
+    ctx.font = "600 " + lab + "px 'Segoe UI', sans-serif";
+    const obsW = ctx.measureText("observer").width + 8;
+    const leftOfObj = (sx(objX) - 8) - (sx(eyeX) - eg);
+    drawLabel("observer", sx(eyeX) - eg, sy(S.ye), { align: "right", colour: "#f57f17", size: lab, avoid: obstacles,
+      cands: [[0, 0], [0, narrow ? 18 : 22], [0, -(narrow ? 18 : 22)],
+              [2 * eg + ctx.measureText("observer").width + 8, 0],
+              [2 * eg + ctx.measureText("observer").width + 8, narrow ? 18 : 22],
+              [0, narrow ? 34 : 42], [0, -(narrow ? 34 : 42)],
+              [leftOfObj, 0], [leftOfObj, -(narrow ? 18 : 22)], [leftOfObj, narrow ? 18 : 22],
+              [eg + (ctx.measureText("observer").width + 8) / 2, narrow ? 20 : 24],
+              [eg + (ctx.measureText("observer").width + 8) / 2, -(narrow ? 20 : 24)],
+              [eg + (ctx.measureText("observer").width + 8), narrow ? 20 : 24],
+              [eg + (ctx.measureText("observer").width + 8), -(narrow ? 20 : 24)],
+              // centred above / below the eye: used when the eye is close to the left edge (phone, large v)
+              [eg + (ctx.measureText("observer").width + 8) / 2, -(narrow ? 26 : 32)],
+              [eg + (ctx.measureText("observer").width + 8) / 2, narrow ? 26 : 32],
+              [eg + (ctx.measureText("observer").width + 8) / 2, -(narrow ? 40 : 48)],
+              [eg + (ctx.measureText("observer").width + 8) / 2, narrow ? 40 : 48],
+              ...[-(narrow ? 60 : 72), -(narrow ? 48 : 58), narrow ? 48 : 58, narrow ? 60 : 72, narrow ? 74 : 88, -(narrow ? 74 : 88)].flatMap(dy => [narrow ? 57 : 70, narrow ? 53 : 66, narrow ? 61 : 76].map(dx => [dx, dy])),
+              // above / below the eye but clear of the y tick numbers at the left edge
+              [eg + (ctx.measureText("observer").width + 8) / 2 + (narrow ? 18 : 22), -(narrow ? 26 : 32)],
+              [eg + (ctx.measureText("observer").width + 8) / 2 + (narrow ? 18 : 22), narrow ? 26 : 32],
+              [eg + (ctx.measureText("observer").width + 8) / 2 + (narrow ? 18 : 22), -(narrow ? 40 : 48)],
+              [eg + (ctx.measureText("observer").width + 8) / 2 + (narrow ? 18 : 22), narrow ? 40 : 48],
+              [eg + (ctx.measureText("observer").width + 8) / 2 + (narrow ? 30 : 36), -(narrow ? 26 : 32)],
+              [eg + (ctx.measureText("observer").width + 8) / 2 + (narrow ? 30 : 36), narrow ? 26 : 32]] });
+
+
+    updatePanels(P);
+  }
+
+  function ratioText() {
+    // show object : observer simplified if both multiples of 0.1
+    const a = Math.round(S.u * 10), b = Math.round(S.v * 10);
+    const gcd = (x, y) => y ? gcd(y, x % y) : x;
+    const d = gcd(a, b) || 1;
+    return (a / d) + " : " + (b / d);
+  }
+
+  function updatePanels(P) {
+    $("rRatio").textContent = ratioText();
+    $("rUp").textContent = "y = " + fmt(P.yUp);
+    $("rLo").textContent = "y = " + fmt(P.yLo);
+    $("rLen").textContent = fmt(P.len);
+    $("rH").textContent = fmt(S.h);
+    const rows = [
+      ["Object height h", fmt(S.h)],
+      ["Object distance u", fmt(S.u)],
+      ["Object bottom y_B", fmt(S.yb)],
+      ["Object top y_T", fmt(P.yT)],
+      ["Observer distance v", fmt(S.v)],
+      ["Observer eye height y_E", fmt(S.ye)],
+      ["Image distance behind mirror", fmt(S.u)],
+      ["Upper edge of shortest mirror", "y = " + fmt(P.yUp)],
+      ["Lower edge of shortest mirror", "y = " + fmt(P.yLo)],
+      ["Shortest mirror length", fmt(P.len)],
+    ];
+    $("summary").innerHTML = rows.map((r) => "<tr><td>" + r[0] + "</td><td>" + r[1] + "</td></tr>").join("");
+  }
+
+  $("resetBtn").addEventListener("click", () => { Object.assign(S, DEFAULTS); draw(); });
+
+  function pointerPos(e) {
+    const rect = cv.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+  function distToSeg(px, py, ax, ay, bx, by) {
+    const dx = bx - ax, dy = by - ay;
+    const t = clamp(((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+    return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+  }
+  wrap.addEventListener("pointerdown", (e) => {
+    if (!G) return;
+    const p = pointerPos(e);
+    const P = physics();
+    const narrow = G.narrow;
+    const tol = narrow ? 24 : 18;
+    const topTol = narrow ? 26 : 20;
+    const ox = sx(-S.u);
+    const dTop = Math.hypot(p.x - ox, p.y - sy(P.yT));
+    const dEye = Math.hypot(p.x - sx(-S.v), p.y - sy(S.ye));
+    const bodyTopY = sy(P.yT) + topTol * 0.6;
+    const dBody = distToSeg(p.x, p.y, ox, Math.min(bodyTopY, sy(P.yB)), ox, sy(P.yB) + 6);
+    let what = null;
+    if (dEye <= tol && dEye < dTop && dEye <= dBody) what = "eye";
+    else if (dTop <= topTol && dTop <= dBody + 4) what = "top";
+    else if (dBody <= tol) what = "body";
+    else if (dEye <= tol) what = "eye";
+    if (!what) return;
+    const mx = (p.x - G.Ox) / G.g, my = (G.Oy - p.y) / G.g;
+    drag = { what, id: e.pointerId, dx: -S.u - mx, dyB: S.yb - my, dyE: S.ye - my, dv: -S.v - mx, dyT: P.yT - my };
+    wrap.style.cursor = what === "top" ? "ns-resize" : "grabbing";
+    try { wrap.setPointerCapture(e.pointerId); } catch (err) {}
+    draw();
+    e.preventDefault();
+  });
+  wrap.addEventListener("pointermove", (e) => {
+    if (!G) return;
+    const p = pointerPos(e);
+    if (!drag || e.pointerId !== drag.id) {
+      if (e.pointerType === "mouse" && !drag) {
+        const P = physics();
+        const ox = sx(-S.u);
+        const dTop = Math.hypot(p.x - ox, p.y - sy(P.yT));
+        const dBody = distToSeg(p.x, p.y, ox, sy(P.yT), ox, sy(P.yB));
+        const dEye = Math.hypot(p.x - sx(-S.v), p.y - sy(S.ye));
+        wrap.style.cursor = dTop <= 20 ? "ns-resize" : (dBody <= 18 || dEye <= 18) ? "grab" : "default";
+      }
+      return;
+    }
+    const mx = (p.x - G.Ox) / G.g, my = (G.Oy - p.y) / G.g;
+    const snap = (x) => Math.round(x * 10) / 10;
+    if (drag.what === "eye") {
+      S.v = snap(clamp(-(mx + drag.dv), LIM.v[0], LIM.v[1]));
+      S.ye = snap(clamp(my + drag.dyE, LIM.ye[0], LIM.ye[1]));
+    } else if (drag.what === "top") {
+      const top = clamp(my + drag.dyT, S.yb + LIM.h[0], Math.min(S.yb + LIM.h[1], TOP_MAX));
+      S.h = snap(top - S.yb);
+    } else {
+      S.u = snap(clamp(-(mx + drag.dx), LIM.u[0], LIM.u[1]));
+      S.yb = snap(clamp(my + drag.dyB, LIM.yb[0], LIM.yb[1]));
+    }
+    enforce(); draw();
+    e.preventDefault();
+  });
+  const endDrag = (e) => { if (drag && (!e || e.pointerId === drag.id)) if (drag) { drag = null; wrap.style.cursor = "default"; draw(); } };
+  wrap.addEventListener("pointerup", endDrag);
+  wrap.addEventListener("pointercancel", endDrag);
+
+  window.addEventListener("resize", draw);
+  draw();
+
+  window.ShortestMirror = {
+    get state() { return Object.assign({}, S, physics()); },
+    set(o) { Object.assign(S, o); enforce(); draw(); },
+    toScreen(x, y) { return G ? { x: sx(x), y: sy(y) } : null; },
+  };
+})();
+</script>
+</body>
+</html>
