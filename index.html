@@ -3,57 +3,106 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nathan 的網站</title>
+<title>Nat Chan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- Separate Noto Sans TC stylesheets: a combined Google Fonts URL serves the common CJK subset as Thin. -->
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@600&display=swap" rel="stylesheet">
 <style>
-  body { font-family: "Noto Sans TC", "PingFang HK", "Microsoft JhengHei", sans-serif;
-         max-width: 720px; margin: 0 auto; padding: 24px 20px; line-height: 1.6; color: #222; }
-  h1 { font-size: 1.6rem; margin: 0 0 24px; }
-  h2 { font-size: 1.2rem; margin: 28px 0 8px; padding-bottom: 4px; border-bottom: 1px solid #ccc; }
-  h3 { font-size: 1rem; margin: 16px 0 4px; font-weight: 600; }
-  ul { margin: 8px 0; padding-left: 24px; }
-  .empty { margin: 8px 0; color: #666; }
-  footer { margin-top: 40px; font-size: 0.85rem; color: #888; }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; line-height: 1.65; font-size: 17px; }
+  .page { max-width: 820px; margin: 0 auto; padding: 72px 32px 56px; position: relative; }
+  h1 { line-height: 1.05; margin: 0 0 30px; }
+  .creds ul { list-style: none; margin: 0; padding: 0; }
+  .creds li { margin: 3px 0; }
+  h2.sub { margin: 18px 0 4px; }
+  .creds h2.sub:first-child { margin-top: 0; }
+  .rule { border: 0; margin: 52px 0 28px; }
+  section h2 { margin: 0 0 18px; }
+  .index { display: grid; grid-template-columns: 170px 1fr; column-gap: 24px; }
+  .topic { padding-top: 0.35em; }
+  .index ul { list-style: none; margin: 0 0 22px; padding: 0; }
+  .index li { margin: 0 0 6px; }
+  a { text-decoration: none; padding-bottom: 1px; }
+  .tools { margin-top: 44px; }
+  .tools ul { list-style: none; margin: 0; padding: 0; }
+  .tools li { margin: 0 0 6px; }
+  @media (max-width: 600px) {
+    body { font-size: 16.5px; }
+    .page { padding: 52px 22px 40px; }
+    h1 { margin-bottom: 24px; }
+    .rule { margin: 40px 0 22px; }
+    .index { grid-template-columns: 1fr; }
+    .topic { padding: 0 0 4px; }
+    .index ul { margin-bottom: 20px; }
+  }
+
+  body { background: #ffffff; color: #1e2430; font-family: "Poppins", "Noto Sans TC", "Noto Sans CJK TC", sans-serif; }
+  h1 { font-size: 3.9rem; font-weight: 500; letter-spacing: -0.02em; color: #1b4fd8; }
+  h2.sub { font-size: 0.78rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #1b4fd8; }
+  .creds li { color: #333b4a; }
+  .rule { border-top: 2px solid #1b4fd8; }
+  section h2 { font-size: 1.5rem; font-weight: 600; color: #1e2430; }
+  .topic { font-size: 0.76rem; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: #6f7a8c; }
+  a { color: #1e2430; border-bottom: 1px solid #bcc8ea; }
+  a:hover, a:focus-visible { color: #1b4fd8; border-bottom-color: #1b4fd8; }
+  @media (max-width: 600px) { h1 { font-size: 2.8rem; } }
+  .nw { white-space: nowrap; }
 </style>
 </head>
 <body>
-  <h1>Nathan 的網站</h1>
+  <div class="page">
+    <header>
+      <h1>Nat Chan</h1>
+      <div class="creds">
+        <h2 class="sub">Education</h2>
+        <ul>
+          <li>B.Sc. in Physics (HKUST, 1st Hons)</li>
+          <li>M.Sc., M.Phil in Physics (CUHK)</li>
+          <li>Current Student of PGDE Physics (HKU)</li>
+          <li>HKDSE Physics 5** (2017, 2018, 2019)</li>
+        </ul>
+        <h2 class="sub">Teaching Experience</h2>
+        <ul>
+          <li>10 years of teaching in tutorial centres</li>
+          <li>4 years of teaching in Band 1 day schools</li>
+        </ul>
+      </div>
+    </header>
 
-  <section id="simulations">
-    <h2>教學用 Simulation</h2>
-    <!-- 新增 simulation 時，加喺對應課題嘅 <ul> 入面：<li><a href="./simulations/xxx/" target="_blank" rel="noopener">名稱</a></li> -->
+    <hr class="rule">
 
-    <h3>Heat and Gases</h3>
-    <p class="empty">暫時未有</p>
+    <section id="simulations">
+      <h2>教學用 Simulation</h2>
+      <!-- 新增 simulation 時，加喺對應課題嘅 <ul> 入面：<li><a href="./simulations/xxx/" target="_blank" rel="noopener">名稱</a></li> -->
+      <div class="index">
+        <div class="topic">Mechanics</div>
+        <ul>
+          <li><a href="./simulations/inclined-plane/" target="_blank" rel="noopener">Inclined Plane Simulation</a></li>
+          <li><a href="./simulations/free-fall/" target="_blank" rel="noopener">Free Fall under Gravity</a></li>
+        </ul>
 
-    <h3>Mechanics</h3>
-    <ul>
-      <li><a href="./simulations/inclined-plane/" target="_blank" rel="noopener">Inclined Plane Simulation</a></li>
-      <li><a href="./simulations/free-fall/" target="_blank" rel="noopener">Free Fall under Gravity</a></li>
-    </ul>
+        <div class="topic">Wave Motion</div>
+        <ul>
+          <li><a href="./simulations/semicircular-glass-block/" target="_blank" rel="noopener">Refraction at a Semicircular Glass Block</a></li>
+          <li><a href="./simulations/two-mirrors/" target="_blank" rel="noopener">Multiple Reflection between Two Mirrors</a></li>
+          <li><a href="./simulations/shortest-mirror/" target="_blank" rel="noopener">Shortest Mirror</a></li>
+        </ul>
+      </div>
+    </section>
 
-    <h3>Wave Motion</h3>
-    <ul>
-      <li><a href="./simulations/semicircular-glass-block/" target="_blank" rel="noopener">Refraction at a Semicircular Glass Block</a></li>
-      <li><a href="./simulations/two-mirrors/" target="_blank" rel="noopener">Multiple Reflection between Two Mirrors</a></li>
-      <li><a href="./simulations/shortest-mirror/" target="_blank" rel="noopener">Shortest Mirror</a></li>
-    </ul>
-
-    <h3>Electricity and Magnetism</h3>
-    <p class="empty">暫時未有</p>
-
-    <h3>Radioactivity and Nuclear Energy</h3>
-    <p class="empty">暫時未有</p>
-  </section>
-
-  <section id="tools">
-    <h2>其他小工具</h2>
-    <!-- 新增工具時，喺呢度個 <ul> 加一行 <li><a href="...">工具名稱</a></li> -->
-    <ul>
-      <li><a href="./tools/cwh-timetable/" target="_blank" rel="noopener">CWH TimeTable</a></li>
-      <li><a href="./tools/lab-procedure-advisor/" target="_blank" rel="noopener">Science Lab Procedure Advisor</a></li>
-    </ul>
-  </section>
-
-  <footer>個人網站（草稿）</footer>
+    <section id="tools" class="tools">
+      <h2>其他小工具</h2>
+      <!-- 新增工具時，喺呢度個 <ul> 加一行 <li><a href="..." target="_blank" rel="noopener">名稱</a></li> -->
+      <ul>
+        <li><a href="./tools/cwh-timetable/" target="_blank" rel="noopener">CWH TimeTable</a></li>
+        <li><a href="./tools/lab-procedure-advisor/" target="_blank" rel="noopener">Science Lab Procedure Advisor</a></li>
+      </ul>
+    </section>
+  </div>
 </body>
 </html>
