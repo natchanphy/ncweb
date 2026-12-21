@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-Hant-HK">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -51,6 +51,9 @@
   a { color: #1e2430; border-bottom: 1px solid #bcc8ea; }
   a:hover, a:focus-visible { color: #1b4fd8; border-bottom-color: #1b4fd8; }
   @media (max-width: 600px) { h1 { font-size: 2.8rem; } }
+  .tools li.icon-item { margin: 2px 0 10px; }
+  a.tool-icon { display: inline-flex; border-bottom: 0; padding: 0; line-height: 0; }
+  a.tool-icon:hover, a.tool-icon:focus-visible { border-bottom: 0; opacity: 0.82; }
   .nw { white-space: nowrap; }
 </style>
 </head>
@@ -77,8 +80,8 @@
     <hr class="rule">
 
     <section id="simulations">
-      <h2>教學用 Simulation</h2>
-      <!-- 新增 simulation 時，加喺對應課題嘅 <ul> 入面：<li><a href="./simulations/xxx/" target="_blank" rel="noopener">名稱</a></li> -->
+      <h2>Teaching Simulations</h2>
+      <!-- To add a simulation, put it in the matching topic list: <li><a href="./simulations/xxx/" target="_blank" rel="noopener">Name</a></li> -->
       <div class="index">
         <div class="topic">Mechanics</div>
         <ul>
@@ -96,10 +99,25 @@
     </section>
 
     <section id="tools" class="tools">
-      <h2>其他小工具</h2>
-      <!-- 新增工具時，喺呢度個 <ul> 加一行 <li><a href="..." target="_blank" rel="noopener">名稱</a></li> -->
+      <h2>Other Tools</h2>
+      <!-- To add a tool, add a list item here: <li><a href="..." target="_blank" rel="noopener">Name</a></li> -->
       <ul>
-        <li><a href="./tools/cwh-timetable/" target="_blank" rel="noopener">CWH TimeTable</a></li>
+        <li class="icon-item"><a class="tool-icon" href="./tools/cwh-timetable/" target="_blank" rel="noopener" aria-label="CWH TimeTable" title="CWH TimeTable">
+          <svg viewBox="0 0 64 64" width="56" height="56" role="img" aria-hidden="true">
+            <rect x="6" y="10" width="52" height="48" rx="8" fill="#ffffff" stroke="#1b4fd8" stroke-width="3"/>
+            <path d="M6 18c0-4.4 3.6-8 8-8h36c4.4 0 8 3.6 8 8v8H6v-8z" fill="#1b4fd8"/>
+            <rect x="18" y="4" width="5" height="12" rx="2.5" fill="#1b4fd8"/>
+            <rect x="41" y="4" width="5" height="12" rx="2.5" fill="#1b4fd8"/>
+            <g fill="#1b4fd8">
+              <rect x="15" y="32" width="8" height="7" rx="1.5"/>
+              <rect x="28" y="32" width="8" height="7" rx="1.5"/>
+              <rect x="41" y="32" width="8" height="7" rx="1.5"/>
+              <rect x="15" y="44" width="8" height="7" rx="1.5"/>
+              <rect x="28" y="44" width="8" height="7" rx="1.5"/>
+              <rect x="41" y="44" width="8" height="7" rx="1.5"/>
+            </g>
+          </svg>
+        </a></li>
         <li><a href="./tools/lab-procedure-advisor/" target="_blank" rel="noopener">Science Lab Procedure Advisor</a></li>
       </ul>
     </section>
